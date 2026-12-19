@@ -1,0 +1,704 @@
+{
+ "_note": "Hand-written sample data, not from Swiggy. `make fixtures` writes recorded.json which takes priority.",
+ "get_addresses": {
+  "addresses": [
+   {
+    "id": "addr_sample_h12",
+    "addressLine": "Demo address, Hostel 12, Demo Campus",
+    "addressTag": "Hostel 12"
+   }
+  ],
+  "pagination": {
+   "page": 1,
+   "pageSize": 10,
+   "total": 1,
+   "totalPages": 1,
+   "hasMore": false
+  },
+  "resolution": {
+   "defaultAddressId": "addr_sample_h12",
+   "resolutionSource": "ranked_saved_address",
+   "needsUserClarification": false,
+   "candidateAddressIds": [
+    "addr_sample_h12"
+   ]
+  }
+ },
+ "search_restaurants": {
+  "biryani": {
+   "restaurants": [
+    {
+     "id": "s101",
+     "name": "Campus Biryani House",
+     "cuisines": [
+      "Biryani",
+      "North Indian"
+     ],
+     "avgRating": 4.3,
+     "deliveryTimeMinutes": 26,
+     "distanceKm": 1.1,
+     "availabilityStatus": "OPEN"
+    },
+    {
+     "id": "s105",
+     "name": "Far Away Dhaba",
+     "cuisines": [
+      "North Indian"
+     ],
+     "avgRating": 4.6,
+     "deliveryTimeMinutes": 45,
+     "distanceKm": 4.8,
+     "availabilityStatus": "OPEN"
+    },
+    {
+     "id": "s106",
+     "name": "South Spice Tiffins",
+     "cuisines": [
+      "South Indian"
+     ],
+     "avgRating": 4.0,
+     "deliveryTimeMinutes": 28,
+     "distanceKm": 1.2,
+     "availabilityStatus": "OPEN"
+    }
+   ],
+   "query": "biryani"
+  },
+  "rolls": {
+   "restaurants": [
+    {
+     "id": "s102",
+     "name": "Midnight Rolls Co.",
+     "cuisines": [
+      "Rolls",
+      "Fast Food"
+     ],
+     "avgRating": 4.1,
+     "deliveryTimeMinutes": 26,
+     "distanceKm": 1.3,
+     "availabilityStatus": "OPEN"
+    },
+    {
+     "id": "s103",
+     "name": "Hostel Gate Momos",
+     "cuisines": [
+      "Momos",
+      "Chinese"
+     ],
+     "avgRating": 4.4,
+     "deliveryTimeMinutes": 27,
+     "distanceKm": 0.9,
+     "availabilityStatus": "OPEN"
+    }
+   ],
+   "query": "rolls"
+  },
+  "pizza": {
+   "restaurants": [
+    {
+     "id": "s104",
+     "name": "Slice Station",
+     "cuisines": [
+      "Pizza",
+      "Italian"
+     ],
+     "avgRating": 4.2,
+     "deliveryTimeMinutes": 26,
+     "distanceKm": 1.4,
+     "availabilityStatus": "OPEN"
+    }
+   ],
+   "query": "pizza"
+  }
+ },
+ "get_restaurant_menu": {
+  "s101": {
+   "restaurant": {
+    "id": "s101",
+    "name": "Campus Biryani House",
+    "cuisines": [
+     "Biryani",
+     "North Indian"
+    ],
+    "avgRating": 4.3
+   },
+   "categories": [
+    {
+     "title": "Biryani",
+     "items": [
+      {
+       "id": "s101-1",
+       "name": "Veg Dum Biryani",
+       "price": 129,
+       "isVeg": true,
+       "inStock": 1,
+       "hasVariants": true,
+       "hasAddons": true
+      },
+      {
+       "id": "s101-2",
+       "name": "Chicken Dum Biryani",
+       "price": 169,
+       "isVeg": false,
+       "inStock": 1,
+       "hasVariants": true,
+       "hasAddons": true
+      },
+      {
+       "id": "s101-3",
+       "name": "Egg Biryani",
+       "price": 139,
+       "isVeg": false,
+       "inStock": 1,
+       "hasVariants": true,
+       "hasAddons": true
+      },
+      {
+       "id": "s101-4",
+       "name": "Paneer Biryani",
+       "price": 159,
+       "isVeg": true,
+       "inStock": 1,
+       "hasVariants": true,
+       "hasAddons": true
+      }
+     ],
+     "totalItems": 4
+    },
+    {
+     "title": "Sides",
+     "items": [
+      {
+       "id": "s101-5",
+       "name": "Raita",
+       "price": 39,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s101-6",
+       "name": "Gulab Jamun (2 pc)",
+       "price": 59,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s101-7",
+       "name": "Chicken 65",
+       "price": 149,
+       "isVeg": false,
+       "inStock": 1
+      }
+     ],
+     "totalItems": 3
+    }
+   ],
+   "totalCategories": 2,
+   "page": 1,
+   "pageSize": 8,
+   "hasMore": false
+  },
+  "s102": {
+   "restaurant": {
+    "id": "s102",
+    "name": "Midnight Rolls Co.",
+    "cuisines": [
+     "Rolls",
+     "Fast Food"
+    ],
+    "avgRating": 4.1
+   },
+   "categories": [
+    {
+     "title": "Rolls",
+     "items": [
+      {
+       "id": "s102-1",
+       "name": "Paneer Kathi Roll",
+       "price": 119,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s102-2",
+       "name": "Egg Roll",
+       "price": 89,
+       "isVeg": false,
+       "inStock": 1
+      },
+      {
+       "id": "s102-3",
+       "name": "Chicken Tikka Roll",
+       "price": 139,
+       "isVeg": false,
+       "inStock": 1
+      },
+      {
+       "id": "s102-4",
+       "name": "Aloo Roll",
+       "price": 80,
+       "isVeg": true,
+       "inStock": 1
+      }
+     ],
+     "totalItems": 4
+    },
+    {
+     "title": "Snacks",
+     "items": [
+      {
+       "id": "s102-5",
+       "name": "Masala Fries",
+       "price": 99,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s102-6",
+       "name": "Cold Coffee",
+       "price": 90,
+       "isVeg": true,
+       "inStock": 1
+      }
+     ],
+     "totalItems": 2
+    }
+   ],
+   "totalCategories": 2,
+   "page": 1,
+   "pageSize": 8,
+   "hasMore": false
+  },
+  "s103": {
+   "restaurant": {
+    "id": "s103",
+    "name": "Hostel Gate Momos",
+    "cuisines": [
+     "Momos",
+     "Chinese"
+    ],
+    "avgRating": 4.4
+   },
+   "categories": [
+    {
+     "title": "Momos",
+     "items": [
+      {
+       "id": "s103-1",
+       "name": "Veg Steamed Momos",
+       "price": 99,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s103-2",
+       "name": "Chicken Fried Momos",
+       "price": 139,
+       "isVeg": false,
+       "inStock": 1
+      },
+      {
+       "id": "s103-3",
+       "name": "Paneer Momos",
+       "price": 120,
+       "isVeg": true,
+       "inStock": 1
+      }
+     ],
+     "totalItems": 3
+    },
+    {
+     "title": "Noodles",
+     "items": [
+      {
+       "id": "s103-4",
+       "name": "Veg Hakka Noodles",
+       "price": 129,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s103-5",
+       "name": "Chicken Noodles",
+       "price": 159,
+       "isVeg": false,
+       "inStock": 1
+      },
+      {
+       "id": "s103-6",
+       "name": "Chilli Garlic Fried Rice",
+       "price": 149,
+       "isVeg": true,
+       "inStock": 1
+      }
+     ],
+     "totalItems": 3
+    }
+   ],
+   "totalCategories": 2,
+   "page": 1,
+   "pageSize": 8,
+   "hasMore": false
+  },
+  "s104": {
+   "restaurant": {
+    "id": "s104",
+    "name": "Slice Station",
+    "cuisines": [
+     "Pizza",
+     "Italian"
+    ],
+    "avgRating": 4.2
+   },
+   "categories": [
+    {
+     "title": "Pizza",
+     "items": [
+      {
+       "id": "s104-1",
+       "name": "Margherita Pizza",
+       "price": 149,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s104-2",
+       "name": "Farmhouse Pizza",
+       "price": 229,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s104-3",
+       "name": "Chicken Sausage Pizza",
+       "price": 249,
+       "isVeg": false,
+       "inStock": 1
+      }
+     ],
+     "totalItems": 3
+    },
+    {
+     "title": "Extras",
+     "items": [
+      {
+       "id": "s104-4",
+       "name": "Garlic Bread",
+       "price": 109,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s104-5",
+       "name": "Choco Lava Cake",
+       "price": 99,
+       "isVeg": true,
+       "inStock": 1
+      }
+     ],
+     "totalItems": 2
+    }
+   ],
+   "totalCategories": 2,
+   "page": 1,
+   "pageSize": 8,
+   "hasMore": false
+  },
+  "s105": {
+   "restaurant": {
+    "id": "s105",
+    "name": "Far Away Dhaba",
+    "cuisines": [
+     "North Indian"
+    ],
+    "avgRating": 4.6
+   },
+   "categories": [
+    {
+     "title": "Mains",
+     "items": [
+      {
+       "id": "s105-1",
+       "name": "Dal Makhani",
+       "price": 189,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s105-2",
+       "name": "Butter Chicken",
+       "price": 279,
+       "isVeg": false,
+       "inStock": 1
+      }
+     ],
+     "totalItems": 2
+    }
+   ],
+   "totalCategories": 1,
+   "page": 1,
+   "pageSize": 8,
+   "hasMore": false
+  },
+  "s106": {
+   "restaurant": {
+    "id": "s106",
+    "name": "South Spice Tiffins",
+    "cuisines": [
+     "South Indian"
+    ],
+    "avgRating": 4.0
+   },
+   "categories": [
+    {
+     "title": "Tiffins",
+     "items": [
+      {
+       "id": "s106-1",
+       "name": "Masala Dosa",
+       "price": 99,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s106-2",
+       "name": "Idli (4 pc)",
+       "price": 80,
+       "isVeg": true,
+       "inStock": 1
+      },
+      {
+       "id": "s106-3",
+       "name": "Curd Rice",
+       "price": 110,
+       "isVeg": true,
+       "inStock": 1
+      }
+     ],
+     "totalItems": 3
+    }
+   ],
+   "totalCategories": 1,
+   "page": 1,
+   "pageSize": 8,
+   "hasMore": false
+  }
+ },
+ "search_menu": {
+  "s101": [
+   {
+    "menu_item_id": "s101-1",
+    "name": "Veg Dum Biryani",
+    "price": 129,
+    "isVeg": true,
+    "inStock": 1,
+    "restaurant_id": "s101",
+    "priceModel": "additive",
+    "variantsV2": [
+     {
+      "groupId": "s101-1-g",
+      "name": "Portion",
+      "variations": [
+       {
+        "id": "s101-1-reg",
+        "name": "Regular",
+        "price": 0,
+        "default": 1
+       },
+       {
+        "id": "s101-1-lg",
+        "name": "Large",
+        "price": 60
+       }
+      ]
+     }
+    ],
+    "addons": [
+     {
+      "groupId": "s101-1-a",
+      "groupName": "Add-ons",
+      "minAddons": 0,
+      "maxAddons": 2,
+      "choices": [
+       {
+        "id": "s101-1-raita",
+        "name": "Extra Raita",
+        "price": 25
+       },
+       {
+        "id": "s101-1-egg",
+        "name": "Boiled Egg",
+        "price": 20
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "menu_item_id": "s101-2",
+    "name": "Chicken Dum Biryani",
+    "price": 169,
+    "isVeg": false,
+    "inStock": 1,
+    "restaurant_id": "s101",
+    "priceModel": "additive",
+    "variantsV2": [
+     {
+      "groupId": "s101-2-g",
+      "name": "Portion",
+      "variations": [
+       {
+        "id": "s101-2-reg",
+        "name": "Regular",
+        "price": 0,
+        "default": 1
+       },
+       {
+        "id": "s101-2-lg",
+        "name": "Large",
+        "price": 60
+       }
+      ]
+     }
+    ],
+    "addons": [
+     {
+      "groupId": "s101-2-a",
+      "groupName": "Add-ons",
+      "minAddons": 0,
+      "maxAddons": 2,
+      "choices": [
+       {
+        "id": "s101-2-raita",
+        "name": "Extra Raita",
+        "price": 25
+       },
+       {
+        "id": "s101-2-egg",
+        "name": "Boiled Egg",
+        "price": 20
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "menu_item_id": "s101-3",
+    "name": "Egg Biryani",
+    "price": 139,
+    "isVeg": false,
+    "inStock": 1,
+    "restaurant_id": "s101",
+    "priceModel": "additive",
+    "variantsV2": [
+     {
+      "groupId": "s101-3-g",
+      "name": "Portion",
+      "variations": [
+       {
+        "id": "s101-3-reg",
+        "name": "Regular",
+        "price": 0,
+        "default": 1
+       },
+       {
+        "id": "s101-3-lg",
+        "name": "Large",
+        "price": 60
+       }
+      ]
+     }
+    ],
+    "addons": [
+     {
+      "groupId": "s101-3-a",
+      "groupName": "Add-ons",
+      "minAddons": 0,
+      "maxAddons": 2,
+      "choices": [
+       {
+        "id": "s101-3-raita",
+        "name": "Extra Raita",
+        "price": 25
+       },
+       {
+        "id": "s101-3-egg",
+        "name": "Boiled Egg",
+        "price": 20
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "menu_item_id": "s101-4",
+    "name": "Paneer Biryani",
+    "price": 159,
+    "isVeg": true,
+    "inStock": 1,
+    "restaurant_id": "s101",
+    "priceModel": "additive",
+    "variantsV2": [
+     {
+      "groupId": "s101-4-g",
+      "name": "Portion",
+      "variations": [
+       {
+        "id": "s101-4-reg",
+        "name": "Regular",
+        "price": 0,
+        "default": 1
+       },
+       {
+        "id": "s101-4-lg",
+        "name": "Large",
+        "price": 60
+       }
+      ]
+     }
+    ],
+    "addons": [
+     {
+      "groupId": "s101-4-a",
+      "groupName": "Add-ons",
+      "minAddons": 0,
+      "maxAddons": 2,
+      "choices": [
+       {
+        "id": "s101-4-raita",
+        "name": "Extra Raita",
+        "price": 25
+       },
+       {
+        "id": "s101-4-egg",
+        "name": "Boiled Egg",
+        "price": 20
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "s102": [],
+  "s103": [],
+  "s104": [],
+  "s105": [],
+  "s106": []
+ },
+ "get_payment_options": {
+  "allMethods": [
+   {
+    "id": "upi_sample",
+    "displayName": "UPI (placeholder)"
+   },
+   {
+    "id": "card_sample",
+    "displayName": "Card (placeholder)"
+   },
+   {
+    "id": "money_sample",
+    "displayName": "Swiggy Money (placeholder)"
+   }
+  ]
+ }
+}
