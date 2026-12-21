@@ -11,7 +11,8 @@ from mcp.server.mcpserver import MCPServer
 from app import config
 from app.swiggy import oauth
 from app.swiggy.adapter import SwiggyFood
-from app.swiggy.base import CallLog
+from app.swiggy.base import CallLog, SwiggyError
+from app.swiggy.live import LiveBackend
 
 seen: list = []
 server = MCPServer("stand-in")
@@ -54,10 +55,29 @@ def test_live_calls_go_over_mcp(url, monkeypatch):
 
     async def run():
         restaurants, source = await adapter.search_restaurants("addr_9", "rolls")
+        await adapter.search_restaurants("addr_9", "pizza")
         cart, cart_source = await adapter.get_cart("addr_9")
+        await adapter.live.close()
         return restaurants, source, cart, cart_source
 
     restaurants, source, cart, cart_source = asyncio.run(run())
+    assert adapter.live.connects == 1, "all calls must share one session"
     assert (source, cart_source) == ("live", "live"), adapter.log.entries
     assert [r.name for r in restaurants] == ["Live One"]
-    assert cart.to_pay == 9 and seen == [("addr_9", "rolls")]
+    assert cart.to_pay == 9 and seen == [("addr_9", "rolls"), ("addr_9", "pizza")]
+
+
+def test_failed_connection_backs_off_instead_of_hammering(monkeypatch):
+    async def no_token():
+        raise SwiggyError("Not signed in to Swiggy")
+
+    monkeypatch.setattr(oauth, "access_token", no_token)
+    live = LiveBackend()
+
+    async def run():
+        for _ in range(2):
+            with pytest.raises(SwiggyError) as err:
+                await live.call("get_addresses", {})
+        return str(err.value)
+
+    assert "cooling down" in asyncio.run(run())

@@ -14,9 +14,9 @@ export function Tracking() {
   if (order.error) return <Phone title={title}><ErrorNote error={order.error} /></Phone>
   if (!o) return <Phone title={title}><Loading /></Phone>
   return (
-    <Phone title={title} back={false} footer={<Link className="btn-ghost block" to="/">Home</Link>}>
+    <Phone grey title={title} back={false} footer={<Link className="btn-ghost block" to="/">Home</Link>}>
       {o.waiting_for_window && o.closes_at ? (
-        <div className="rounded-2xl bg-brand p-4 text-white">
+        <div className="rounded-2xl bg-add p-5 text-white shadow-lg">
           <p className="font-extrabold">Your drop is being prepared</p>
           <p className="text-sm">Window closes in <Countdown to={o.closes_at} className="font-black" /></p>
         </div>

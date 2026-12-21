@@ -1,0 +1,10 @@
+**/.secrets
+**/.run
+**/*.db
+**/node_modules
+**/.venv
+**/__pycache__
+**/test-results
+backend/fixtures/recorded.json
+frontend/dist
+.git

@@ -15,6 +15,7 @@ class Restaurant(BaseModel):
     delivery_time_min: int | None = None
     distance_km: float | None = None
     area: str | None = None
+    image_url: str | None = None
 
 
 class Choice(BaseModel):
@@ -40,6 +41,8 @@ class MenuItem(BaseModel):
     price: float = 0
     description: str | None = None
     is_veg: bool | None = None
+    image_url: str | None = None
+    is_bestseller: bool = False
     in_stock: bool = True
     has_variants: bool = False
     has_addons: bool = False
@@ -57,6 +60,12 @@ class MenuCategory(BaseModel):
 class Menu(BaseModel):
     restaurant_id: str
     restaurant_name: str
+    rating: float | None = None
+    total_ratings: str | None = None
+    cost_for_two: str | None = None
+    cuisines: list[str] = []
+    area: str | None = None
+    delivery_time_min: int | None = None
     categories: list[MenuCategory]
     page: int = 1
     has_more: bool = False

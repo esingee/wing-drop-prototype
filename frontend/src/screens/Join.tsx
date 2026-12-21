@@ -25,7 +25,7 @@ export function Join() {
 
   const page = (body: React.ReactNode) => (
     <div className="min-h-screen bg-white">
-      <header className="border-b px-4 py-3"><p className="font-black text-brand">wing drop</p><p className="text-xs text-neutral-500">Join your friends · in your browser, no app needed</p></header>
+      <header className="border-b px-4 py-3"><p className="font-black text-brand">wing drop</p><p className="text-xs text-neutral-500">Join your friends · no app needed</p></header>
       <div className="mx-auto max-w-lg space-y-3 p-4">{body}</div>
     </div>
   )
@@ -56,7 +56,7 @@ export function Join() {
 
   if (me.status === 'ordered' || !group.data.open)
     return page(<>
-      <p className="card text-sm font-bold">{me.status === 'ordered' ? `You're in. Paid ${inr(me.amount)} (simulated, no money moved). Your food arrives with the drop at the ${state.hostel.entrance_label}.` : 'This drop window has closed.'}</p>
+      <p className="card text-sm font-bold">{me.status === 'ordered' ? `You're in. Paid ${inr(me.amount)} (simulated). Pick it up at the ${state.hostel.entrance_label}.` : 'This drop has closed.'}</p>
       <Board group={group.data} />
     </>)
 

@@ -11,7 +11,11 @@ DB_PATH = Path(os.getenv("WINGDROP_DB", ROOT / "wingdrop.db"))
 MCP_URL = os.getenv("SWIGGY_MCP_URL", "https://mcp.swiggy.com/food")
 REDIRECT_URI = os.getenv("SWIGGY_REDIRECT_URI", "http://localhost:8000/auth/callback")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
-DEFAULT_MODE = os.getenv("SWIGGY_MODE", "fixture")
+# Public build: sample data only, no Swiggy sign-in, no live calls, one private room per visitor.
+HOSTED = os.getenv("WINGDROP_HOSTED") == "1"
+MAX_ROOMS = int(os.getenv("WINGDROP_MAX_ROOMS", "150"))
+ROOM_IDLE_S = 3 * 3600
+DEFAULT_MODE = "fixture" if HOSTED else os.getenv("SWIGGY_MODE", "fixture")
 LIVE_TIMEOUT_S = 8.0
 
 SEARCH_QUERIES = ("biryani", "rolls", "pizza")  # search_restaurants requires a query

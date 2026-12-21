@@ -1,8 +1,13 @@
 """Wing Drop API. Swiggy is called only through app.swiggy.adapter."""
 import asyncio
+import contextvars
+import os
 import logging
+import secrets
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
@@ -15,37 +20,102 @@ from .service import Service, UserError
 from .swiggy import oauth
 from .swiggy.base import ForbiddenToolError, SwiggyError
 
-svc: Service = None  # set in lifespan
 log = logging.getLogger("wingdrop")
+_local: Service | None = None            # local run: one shared demo, as before
+rooms: dict[str, Service] = {}           # hosted run: one private demo per visitor
+seen: dict[str, float] = {}
+_room: contextvars.ContextVar = contextvars.ContextVar("room", default=None)
+
+
+class _Current:
+    """`svc` is whichever demo the current request belongs to."""
+    def __getattr__(self, name):
+        return getattr(_room.get() or _local, name)
+
+
+svc = _Current()
+
+
+def _new_room() -> str:
+    if len(rooms) >= config.MAX_ROOMS:
+        now = time.monotonic()
+        victim = min(seen, key=seen.get)  # least recently used
+        for rid, t in seen.items():
+            if now - t > config.ROOM_IDLE_S:
+                victim = rid
+                break
+        rooms.pop(victim).store.db.close()
+        seen.pop(victim)
+    rid = secrets.token_urlsafe(18)
+    rooms[rid] = Service(":memory:")
+    return rid
+
+
+def _room_for(request: Request) -> tuple[str, bool]:
+    """An invite link opens the host's demo; otherwise the visitor's own (created on first visit)."""
+    invite = (request.headers.get("x-invite") or request.query_params.get("invite") or "").upper()
+    if invite:
+        for rid, room in rooms.items():
+            if invite in room.groups:
+                return rid, False
+    rid = request.cookies.get("wd_room", "")
+    if rid in rooms:
+        return rid, False
+    return _new_room(), True
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    global svc
-    svc = Service(config.DB_PATH)
+    global _local
+    if not config.HOSTED:
+        _local = Service(config.DB_PATH)
 
     async def ticker():
         while True:
-            try:
-                await svc.tick()
-            except Exception:
-                log.exception("tick failed")
+            now = time.monotonic()
+            for rid, room in ([("", _local)] if _local else list(rooms.items())):
+                if rid and now - seen.get(rid, 0) > 120:
+                    continue  # nobody is watching; it catches up when they return
+                try:
+                    await room.tick()
+                except Exception:
+                    log.exception("tick failed")
             await asyncio.sleep(0.5)
 
     task = asyncio.create_task(ticker())
     yield
     task.cancel()
-    svc.save()
+    if _local:
+        _local.save()
+    rooms.clear(), seen.clear()
 
 
 app = FastAPI(title="Wing Drop prototype", lifespan=lifespan)
 
+_HOSTED_OFF = ("/api/auth", "/auth/", "/api/demo/reset-swiggy-cart", "/api/demo/flush-swiggy-cart")
+
 
 @app.middleware("http")
-async def local_only(request: Request, call_next):
-    """This server can edit a real cart: refuse requests made on behalf of other websites."""
+async def guard_and_room(request: Request, call_next):
     origin = request.headers.get("origin")
-    if request.method not in ("GET", "HEAD") and origin and origin.split("//")[-1].split(":")[0] not in ("localhost", "127.0.0.1"):
+    unsafe = request.method not in ("GET", "HEAD")
+    if config.HOSTED:
+        if unsafe and origin and urlparse(origin).netloc != request.headers.get("host"):
+            return JSONResponse({"message": "Cross-origin request refused"}, 403)
+        if request.url.path.startswith(_HOSTED_OFF):
+            return JSONResponse({"message": "Not available on this site"}, 404)
+        rid, fresh = _room_for(request)
+        seen[rid] = time.monotonic()
+        token = _room.set(rooms[rid])
+        try:
+            response = await call_next(request)
+        finally:
+            _room.reset(token)
+        if fresh:
+            response.set_cookie("wd_room", rid, max_age=config.ROOM_IDLE_S * 8, httponly=True, samesite="lax", secure=request.url.scheme == "https")
+        return response
+    # Local run: this server can edit a real cart, so refuse requests made on behalf of other websites.
+    if unsafe and origin and origin.split("//")[-1].split(":")[0] not in ("localhost", "127.0.0.1"):
         return JSONResponse({"message": "Cross-origin request refused"}, 403)
     if request.url.hostname not in ("localhost", "127.0.0.1", "testserver"):
         return JSONResponse({"message": "Local access only"}, 403)
@@ -164,6 +234,8 @@ async def logout():
 
 @app.post("/api/mode")
 async def mode(body: Mode):
+    if config.HOSTED and body.mode == "live":
+        raise UserError("Live Swiggy is switched off on this site", 400)
     svc.set_mode(body.mode)
     return svc.swiggy.status()
 
@@ -221,6 +293,11 @@ async def pay(body: Pay):
     return await svc.pay(body.group_code, body.expect_drop)
 
 
+@app.get("/api/orders")
+async def my_orders():
+    return [o for o in svc.orders.values() if o["persona_id"] == "me"][::-1]
+
+
 @app.get("/api/orders/{order_id}")
 async def order(order_id: str):
     return svc.order_view(order_id)
@@ -268,7 +345,8 @@ async def mcp_log(since: int = 0):
 @app.get("/api/events")
 async def events(request: Request):
     queue: asyncio.Queue = asyncio.Queue()
-    svc.subscribers.add(queue)
+    room = _room.get() or _local  # the stream outlives this request's context
+    room.subscribers.add(queue)
 
     async def stream():
         try:
@@ -279,7 +357,7 @@ async def events(request: Request):
                 except asyncio.TimeoutError:
                     yield ": ping\n\n"
         finally:
-            svc.subscribers.discard(queue)
+            room.subscribers.discard(queue)
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
@@ -339,3 +417,19 @@ async def flush_cart(confirmed: bool = False):
     await svc.swiggy.flush_cart(confirmed=True)
     svc.publish("cart")
     return {"ok": True}
+
+
+# One process serves the built app too (hosted run, or WINGDROP_SERVE_STATIC=1).
+DIST = config.ROOT.parent / "frontend" / "dist"
+if (config.HOSTED or os.getenv("WINGDROP_SERVE_STATIC") == "1") and DIST.exists():
+    from fastapi import HTTPException
+    from fastapi.responses import FileResponse
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def spa(path: str):
+        if path.startswith("api/"):
+            raise HTTPException(404)
+        target = (DIST / path).resolve()
+        if path and DIST.resolve() in target.parents and target.is_file():
+            return FileResponse(target)
+        return FileResponse(DIST / "index.html")

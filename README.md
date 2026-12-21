@@ -1,5 +1,8 @@
 # Wing Drop prototype
 
+> Everything below is also on the **Guide** page inside the app (`/guide`, linked from the ops view, demo panel and student home), for people who never open this repo.
+
+
 Short delivery windows ("drops") for a hostel: everyone orders their own food, nobody pays a
 small-order fee or meets a minimum, and Swiggy delivers the orders together.
 Student-case prototype for Swiggy "Food for Thought 2.0". **No real order is ever placed.**
@@ -24,6 +27,8 @@ make dev
 
 It starts in **fixture mode** (no network). Tests: `make test`, `make lint`, and `make e2e`
 (runs the whole demo script in your installed Google Chrome).
+
+Or run it in the background: `scripts/wingdrop.sh up`, `down`, `status` or `logs`.
 
 ## Demo script (3–4 minutes)
 
@@ -53,18 +58,41 @@ The window is 10 simulated minutes, so at 1× do steps 3–5 within 10 minutes.
    redacted responses to `backend/fixtures/recorded.json`, which fixture mode then uses.
    Read the file before sharing it.
 
-### Not yet verified against real Swiggy
+### Checked against real Swiggy
 
-Live mode has only been tested against a local stand-in MCP server. On the first live run check:
+- Sign-in works with the redirect URI `http://localhost:8000/auth/callback`.
+- Addresses, restaurant search (with photos), menus and reading the cart work live.
+- Cart field names (`variants`, `variantsV2`, `addons`) match the tool schema saved at sign-in in
+  `backend/.secrets/tools.json`.
+- The client keeps one MCP session open, as Swiggy asks. Opening a connection per call got the
+  account throttled once.
 
-- sign-in accepts the redirect URI `http://localhost:8000/auth/callback` (if not, email builders@swiggy.in);
-- adding a plain item changes the cart once, by the right quantity (the docs do not say whether
-  `cartItems` is the full cart or a change);
-- an item with variants or add-ons adds correctly. Field names are undocumented: compare
-  `cart_line_args` in `backend/app/swiggy/mapping.py` with `backend/.secrets/tools.json`,
-  which is written at sign-in.
+### Not yet verified
+
+- **Changing the real cart.** The docs do not say whether `cartItems` is the whole cart or a change.
+  The app sends the whole intended cart and re-reads it. Check once with a single cheap item in the
+  Swiggy app, then use **Reset my Swiggy cart**.
+- Items with variants or add-ons added to the real cart.
 - If an add succeeds but the cart reads back empty, suspect the cart response nesting
-  (`mapping.cart`) or the one-MCP-session-per-call design (`live.py`).
+  (`mapping.cart`).
+
+## Hosting a public copy
+
+`WINGDROP_HOSTED=1` builds a public-safe copy: sample data only, no Swiggy sign-in, no live calls
+(the live client does not exist in this mode and the token folder is never read), and one private demo
+per visitor (cookie), so people cannot disturb each other. A friend's invite link opens the host's demo.
+One process serves the API and the built web app.
+
+```bash
+make -C frontend build 2>/dev/null || (cd frontend && npm run build)
+cd backend && WINGDROP_HOSTED=1 PORT=8790 uv run uvicorn app.main:app --port 8790
+```
+
+- `Dockerfile` + `render.yaml` deploy it to Render, Fly or any container host. The image has not been
+  built here (no Docker daemon was running); its steps were reproduced by hand on Python 3.13.
+- A free tier that sleeps loses the in-memory demos; visitors just start a fresh one.
+- `backend/fixtures/recorded.json` (real restaurant data) is git-ignored and never in the image.
+- Tests: `E2E_HOSTED=1 npx playwright test` runs the full demo script against this build.
 
 ## Real vs simulated
 
@@ -94,5 +122,6 @@ request is sent. Tokens stay in `backend/.secrets/` (git-ignored).
   order in the batch. Someone who ordered early in the 10-minute window waits longer. The ops view
   shows that extra wait; be ready for the question.
 - `C`, `B`, fees, thresholds, history and forecast are all illustrative.
-- The fixture restaurants are invented sample data and labelled as such.
+- Without `backend/fixtures/recorded.json` the fixtures are invented sample data, labelled as such.
+  `make fixtures ADDRESS_ID=<id>` replaces them with redacted real responses.
 - The invite link and QR code use `localhost`, so they open on this computer only.

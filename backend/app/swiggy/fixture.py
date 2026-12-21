@@ -1,5 +1,6 @@
 """Replays recorded (or hand-written sample) responses. Cart lives in memory."""
 import json
+import os
 
 from .. import config
 from .base import SwiggyError
@@ -9,9 +10,10 @@ class FixtureBackend:
     def __init__(self, directory=None):
         directory = directory or config.FIXTURES_DIR
         recorded = directory / "recorded.json"
-        self.path = recorded if recorded.exists() else directory / "sample.json"
+        use_recorded = recorded.exists() and not config.HOSTED and os.getenv("WINGDROP_FIXTURE_SET") != "sample"  # tests pin the sample set
+        self.path = recorded if use_recorded else directory / "sample.json"
         self.data = json.loads(self.path.read_text())
-        self.is_recorded = recorded.exists()
+        self.is_recorded = use_recorded
         self.reset_cart()
 
     def reset_cart(self):

@@ -24,7 +24,7 @@ export function Board({ group }: { group: Group }) {
           </div>
         </div>
       ))}
-      <p className="mt-2 text-[11px] text-neutral-500">Everyone orders and pays for their own food. No shared cart, no splitting.</p>
+      <p className="mt-2 text-[11px] text-neutral-500">Everyone pays for their own order.</p>
     </div>
   )
 }
@@ -38,7 +38,7 @@ export function Friends() {
   if (group.error) return <Phone title={<b>Friends</b>}><ErrorNote error={group.error} /></Phone>
   if (!group.data) return <Phone title={<b>Friends</b>}><Loading /></Phone>
   return (
-    <Phone title={<b>Order with friends</b>} footer={group.data.open && <Link className="btn block" to="/drop">Order your food</Link>}>
+    <Phone grey title={<b>Order with friends</b>} footer={group.data.open && <Link className="btn block" to="/drop">Order your food</Link>}>
       <div className="card flex items-center gap-4">
         <QRCodeSVG value={link} size={92} />
         <div className="min-w-0 text-xs">
@@ -47,7 +47,7 @@ export function Friends() {
           <button className="btn-sm mt-2" onClick={() => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => toast('Copy the link above'))}>Copy link</button>
         </div>
       </div>
-      <SimTag>No app needed · simulated sign-in</SimTag>
+      <SimTag>Simulated sign-in</SimTag>
       <Board group={group.data} />
     </Phone>
   )

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ApiError, CartLine, CartState, Menu, useAppState } from '../api/client'
 import { MenuView } from '../components/Menu'
-import { DropBanner, inr, Phone, useToast } from '../components/ui'
+import { DropBanner, inr, Phone, Rating, useToast } from '../components/ui'
 
 export const useCart = () => useQuery({ queryKey: ['cart'], queryFn: () => api<CartState>('/cart'), retry: false, staleTime: 0 })
 
@@ -24,7 +24,8 @@ export function MenuScreen() {
   const cart = useCart()
   const change = useChangeCart()
   const [pending, setPending] = useState<{ line: CartLine; message: string } | null>(null)
-  const name = useQuery({ queryKey: ['menu', rid, 1], queryFn: () => api<Menu>(`/restaurants/${rid}/menu?page=1`) }).data?.restaurant_name
+  const info = useQuery({ queryKey: ['menu', rid, 1], queryFn: () => api<Menu>(`/restaurants/${rid}/menu?page=1`) }).data
+  const name = info?.restaurant_name
   const inDrop = state?.drop?.status === 'open' && state.drop.restaurants.some((r) => r.id === rid)
 
   const add = (line: CartLine, replace = false) =>
@@ -40,12 +41,22 @@ export function MenuScreen() {
       <div>
         <p className="mb-2 text-center text-xs font-bold text-brand">{inDrop ? 'Drop order · no minimum' : 'Solo order'}</p>
         {here ? (
-          <Link className="btn flex justify-between" to="/cart">
-            <span>{items.reduce((n, i) => n + i.line.quantity, 0)} item(s) · {inr(cart.data!.cart.item_total)}</span><span>View cart →</span>
+          <Link className="btn-green flex justify-between" to="/cart">
+            <span>{items.reduce((n, i) => n + i.line.quantity, 0)} item(s) added · {inr(cart.data!.cart.item_total)}</span><span>View cart →</span>
           </Link>
-        ) : <p className="text-center text-xs text-neutral-500">Add an item to start your order</p>}
+        ) : null}
       </div>
     }>
+      {info && (
+        <div className="rounded-3xl bg-gradient-to-b from-white to-neutral-100 pb-1">
+          <div className="card !rounded-2xl">
+            <h1 className="text-xl font-extrabold">{info.restaurant_name}</h1>
+            <Rating value={info.rating} extra={[info.total_ratings, info.cost_for_two].filter(Boolean).join(' • ')} />
+            <p className="truncate text-[13px] font-semibold text-brand underline">{info.cuisines.join(', ')}</p>
+            {(info.area || info.delivery_time_min) && <p className="text-xs text-neutral-500">{[info.area, info.delivery_time_min && `${info.delivery_time_min} mins`].filter(Boolean).join(' • ')}</p>}
+          </div>
+        </div>
+      )}
       <DropBanner compact />
       <MenuView rid={rid} busy={change.isPending} onAdd={(_, line) => add(line)} />
       {pending && (

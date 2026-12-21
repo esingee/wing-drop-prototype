@@ -11,6 +11,7 @@ from app.swiggy.base import ALLOWED_TOOLS
 @pytest.fixture
 def api(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "t.db")
+    monkeypatch.setenv("WINGDROP_FIXTURE_SET", "sample")
     with TestClient(main.app) as client:
         yield client
 
@@ -45,6 +46,7 @@ def test_demo_path(api):
 
     mine = ok(api.post("/api/orders", json={"expect_drop": True}))
     assert mine["id"] == "WD-H12-0042" and mine["payment_status"] == "simulated_paid"
+    assert [(o["id"], o["restaurant_id"]) for o in ok(api.get("/api/orders"))] == [(mine["id"], "s101")]
 
     group = ok(api.post("/api/groups"))
     ok(api.post("/api/demo/friends-join", json={"count": 3, "group_code": group["code"]}))
@@ -84,3 +86,76 @@ def test_demo_path(api):
 def test_foreign_origin_cannot_edit_cart(api):
     r = api.post("/api/demo/reset", headers={"origin": "https://evil.example"})
     assert r.status_code == 403
+
+
+class LiveAddresses:
+    async def call(self, tool, args):
+        return {"addresses": [{"id": "a1", "addressTag": "Home", "addressLine": "Flat 3, Powai, Mumbai"}]}
+
+
+def test_header_follows_selected_address(api):
+    assert ok(api.get("/api/state"))["delivery"]["label"] == "H12 main entrance"
+    main.svc.swiggy.live = LiveAddresses()
+    ok(api.post("/api/mode", json={"mode": "live"}))
+    assert ok(api.get("/api/state"))["delivery"]["label"] == "No address selected"
+    ok(api.get("/api/addresses"))
+    ok(api.post("/api/addresses/select", json={"address_id": "a1"}))
+    assert ok(api.get("/api/state"))["delivery"]["label"] == "Home · Powai, Mumbai"
+
+
+def test_jumping_away_closes_the_open_drop(api):
+    ok(api.post("/api/drops/open"))
+    ok(api.post("/api/demo/clock", json={"jump_to": "2026-12-17T19:00:00"}))
+    time.sleep(1.2)
+    drop = ok(api.get("/api/state"))["drop"]
+    assert drop["id"] == "D2" and drop["opens_at"].startswith("2026-12-17T19:00")
+
+
+@pytest.fixture
+def hosted(monkeypatch):
+    monkeypatch.setattr(config, "HOSTED", True)
+    from app.swiggy import oauth
+
+    def forbidden(*a, **k):
+        raise AssertionError("hosted build touched Swiggy credentials")
+
+    monkeypatch.setattr(oauth, "signed_in", forbidden)
+    monkeypatch.setattr(oauth, "access_token", forbidden)
+    with TestClient(main.app, base_url="https://wingdrop.example.com") as one, \
+         TestClient(main.app, base_url="https://wingdrop.example.com") as two:
+        yield one, two
+
+
+def test_hosted_cannot_reach_swiggy(hosted):
+    a, _ = hosted
+    assert a.post("/api/mode", json={"mode": "live"}).status_code == 400
+    for path in ("/api/auth/login", "/api/auth/status", "/api/auth/logout", "/auth/callback"):
+        assert a.request("GET" if path != "/api/auth/logout" else "POST", path).status_code == 404
+    assert a.post("/api/demo/reset-swiggy-cart").status_code == 404
+    state = ok(a.get("/api/state"))
+    assert state["swiggy"] == {"mode": "fixture", "signed_in": False, "recorded": False, "hosted": True}
+    ok(a.get("/api/restaurants"))
+    ok(a.get("/api/cart"))
+    assert {e["mode"] for e in main.rooms[a.cookies["wd_room"]].log.entries} <= {"fixture"}
+
+
+def test_hosted_rooms_are_private_and_invites_cross(hosted):
+    a, b = hosted
+    ok(a.post("/api/demo/clock", json={"demo_start": True}))
+    ok(a.post("/api/drops/open"))
+    assert ok(a.get("/api/state"))["drop"]["status"] == "open"
+    assert ok(b.get("/api/state"))["drop"] is None, "visitors must not share a demo"
+    code = ok(a.post("/api/groups"))["code"]
+    assert b.get(f"/api/groups/{code}").status_code == 404           # no cookie link, no room
+    assert ok(b.get(f"/api/groups/{code}", headers={"x-invite": code}))["code"] == code
+    assert b.get("/api/state", headers={"x-invite": code}).json()["drop"]["status"] == "open"
+
+
+def test_hosted_refuses_other_origins_but_not_its_own(hosted):
+    a, _ = hosted
+    assert a.post("/api/demo/reset", headers={"origin": "https://evil.example"}).status_code == 403
+    assert a.post("/api/demo/reset", headers={"origin": "https://wingdrop.example.com"}).status_code == 200
+
+
+def test_local_still_refuses_foreign_hosts(api):
+    assert api.get("/api/health", headers={"host": "wingdrop.example.com"}).status_code == 403

@@ -33,7 +33,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 export function PrototypeBadge() {
-  return <div className="pointer-events-none fixed right-2 top-2 z-50 rounded-full bg-neutral-900/85 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">Prototype</div>
+  const { data } = useAppState()
+  return (
+    <>
+      <div className="pointer-events-none fixed right-2 top-2 z-50 rounded-full bg-neutral-900/85 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">Prototype</div>
+      {data?.swiggy.hosted && <div className="pointer-events-none fixed bottom-1 left-1/2 z-[60] -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-900/80 px-3 py-0.5 text-[10px] font-semibold text-white">Student prototype · not affiliated with Swiggy</div>}
+    </>
+  )
 }
 
 export function SourceTag({ source }: { source?: Source }) {
@@ -54,12 +60,47 @@ export function Countdown({ to, className = '' }: { to: string; className?: stri
   return <span className={`tabular-nums ${className}`}>{String(Math.floor(left / 60)).padStart(2, '0')}:{String(left % 60).padStart(2, '0')}</span>
 }
 
+const DISHES: [RegExp, string][] = [
+  [/biryani/i, '🍛'], [/roll|wrap/i, '🌯'], [/momo/i, '🥟'], [/noodle/i, '🍜'], [/rice/i, '🍚'], [/pizza|slice/i, '🍕'],
+  [/bread/i, '🥖'], [/cake|jamun|sweet/i, '🍰'], [/coffee|shake/i, '☕'], [/fries/i, '🍟'], [/dosa|idli|tiffin/i, '🥞'],
+  [/chicken/i, '🍗'], [/dal|raita|makhani|dhaba/i, '🍲'],
+  [/north indian/i, '🍲'], [/south indian/i, '🥞'], [/fast food/i, '🍔'], [/chinese/i, '🥡'], [/italian/i, '🍝'],
+]
+
+/** Swiggy's photo when the data has one; otherwise a drawn placeholder (sample data and offline). */
+export function FoodImage({ src, name, className = '' }: { src?: string; name: string; className?: string }) {
+  const [failed, setFailed] = useState(false)
+  if (src?.startsWith('http') && !failed)
+    return <img src={src} alt="" onError={() => setFailed(true)} className={`object-cover ${className}`} />
+  return (
+    <div aria-hidden className={`grid place-items-center bg-gradient-to-br from-amber-100 via-orange-100 to-rose-200 ${className}`}>
+      <span className="text-4xl drop-shadow">{DISHES.find(([re]) => re.test(name))?.[1] ?? '🍽️'}</span>
+    </div>
+  )
+}
+
+export function Rating({ value, extra }: { value?: number; extra?: ReactNode }) {
+  return (
+    <span className="flex items-center gap-1 text-[13px] font-bold">
+      {!!value && <><span className="grid h-4 w-4 place-items-center rounded-full bg-green-700 text-[9px] text-white">★</span>{value}</>}
+      {!!value && !!extra && <span>•</span>}
+      {extra}
+    </span>
+  )
+}
+
+export const VegMark = ({ veg }: { veg?: boolean }) => (
+  <span aria-label={veg ? 'Veg' : 'Non-veg'} role="img" className={`grid h-4 w-4 shrink-0 place-items-center rounded border-2 ${veg ? 'border-green-700' : 'border-red-700'}`}>
+    {veg ? <span className="h-1.5 w-1.5 rounded-full bg-green-700" /> : <span className="border-x-[4px] border-b-[7px] border-x-transparent border-b-red-700" />}
+  </span>
+)
+
 export function DropBanner({ compact = false }: { compact?: boolean }) {
   const { data } = useAppState()
   const drop = data?.drop
   if (!drop || drop.status !== 'open') return null
   return (
-    <Link to="/drop" data-testid="drop-banner" className="block rounded-2xl bg-brand p-4 text-white shadow-md">
+    <Link to="/drop" data-testid="drop-banner" className="block rounded-2xl bg-gradient-to-br from-brand to-[#ef4f2b] p-4 text-white shadow-lg shadow-orange-200">
       <div className="flex items-baseline justify-between">
         <span className="text-lg font-extrabold">{data.hostel.id} drop open</span>
         <Countdown to={drop.closes_at} className="text-2xl font-black" />
@@ -71,17 +112,23 @@ export function DropBanner({ compact = false }: { compact?: boolean }) {
 }
 
 /** The student app: a 390x844 phone on a grey page. */
-export function Phone({ title, children, footer, back = true }: { title: ReactNode; children: ReactNode; footer?: ReactNode; back?: boolean }) {
+export function Phone({ title, children, footer, back = true, header, grey = false }: {
+  title?: ReactNode; children: ReactNode; footer?: ReactNode; back?: boolean; header?: ReactNode; grey?: boolean }) {
   const navigate = useNavigate()
   return (
     <div className="flex min-h-screen items-start justify-center sm:items-center sm:py-4">
       <div className="flex h-screen w-full transform-gpu flex-col overflow-hidden bg-white sm:h-[844px] sm:max-h-[96vh] sm:w-[390px] sm:rounded-[2.2rem] sm:border-8 sm:border-neutral-900 sm:shadow-2xl">
-        <header className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3">
-          {back && <button aria-label="Back" className="text-xl" onClick={() => navigate(-1)}>←</button>}
-          <div className="min-w-0 flex-1">{title}</div>
-        </header>
-        <main className="flex-1 space-y-3 overflow-y-auto p-4">{children}</main>
-        {footer && <footer className="border-t border-neutral-100 p-3">{footer}</footer>}
+        {!header && (
+          <header className="z-10 flex items-center gap-3 bg-white px-4 py-3 shadow-sm">
+            {back && <button aria-label="Back" className="text-xl" onClick={() => navigate(-1)}>←</button>}
+            <div className="min-w-0 flex-1">{title}</div>
+          </header>
+        )}
+        <main className={`flex-1 overflow-y-auto ${grey ? 'bg-neutral-100' : ''}`}>
+          {header}
+          <div className="space-y-3 p-4">{children}</div>
+        </main>
+        {footer && <footer className="bg-white p-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">{footer}</footer>}
       </div>
     </div>
   )

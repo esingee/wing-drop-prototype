@@ -52,7 +52,7 @@ export function Payment() {
   }
 
   return (
-    <Phone title={<b>Payment</b>} footer={<button className="btn w-full" onClick={pay}>Pay {inr(cart.data.pay_total)}</button>}>
+    <Phone grey title={<b>Payment Options</b>} footer={<button className="btn-green w-full" onClick={pay}>Pay {inr(cart.data.pay_total)}</button>}>
       <p className="rounded-xl bg-orange-50 px-3 py-2 text-sm font-bold text-orange-800">Payment simulated, no money moves</p>
       {options.data?.items.length ? <SourceTag source={options.data.source} /> : null}
       {methods.map((m) => (

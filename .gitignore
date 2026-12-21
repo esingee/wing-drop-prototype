@@ -10,3 +10,7 @@ playwright-report/
 .pytest_cache/
 *.tsbuildinfo
 e2e.db
+.run/
+
+# real Swiggy restaurant data from the recorder: keep private unless you decide otherwise
+backend/fixtures/recorded.json

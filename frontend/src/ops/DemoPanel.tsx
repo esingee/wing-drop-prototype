@@ -45,6 +45,9 @@ export function DemoPanel() {
       {params.get('signin') && <p className={`card text-sm font-bold ${params.get('signin') === 'ok' ? 'text-green-700' : 'text-red-700'}`}>{params.get('signin') === 'ok' ? 'Signed in to Swiggy.' : 'Swiggy sign-in failed. Fixture mode still works; check the backend log.'}</p>}
       <div className="grid gap-4 md:grid-cols-2">
         {block('Data source', <>
+          {data.swiggy.hosted ? (
+            <p className="text-sm">This public site uses sample data only. It never connects to Swiggy.</p>
+          ) : (<>
           <div className="flex gap-2">
             {(['fixture', 'live'] as const).map((m) => (
               <button key={m} aria-pressed={data.swiggy.mode === m} className={data.swiggy.mode === m ? 'btn !py-2' : 'btn-ghost !py-2'} onClick={run('/mode', { mode: m })}>{m === 'live' ? 'Live' : 'Fixture'}</button>
@@ -58,7 +61,8 @@ export function DemoPanel() {
             <p className="rounded-xl bg-amber-100 p-3 text-xs font-bold text-amber-900">Live mode edits your real Swiggy cart. No order will be placed.
               <button className="btn-sm ml-2" onClick={() => { sessionStorage.setItem('cartNotice', '1'); setNotice(false) }}>Got it</button></p>
           )}
-          <label className="block text-xs font-semibold">Delivery address
+          </>)}
+          {!data.swiggy.hosted && <label className="block text-xs font-semibold">Delivery address
             <select className="input mt-1" value={addresses.data?.selected ?? ''} disabled={!addresses.data}
               onChange={(e) => {
                 const a = addresses.data!.addresses.find((x) => x.id === e.target.value)!
@@ -67,12 +71,21 @@ export function DemoPanel() {
               <option value="" disabled>Choose an address</option>
               {addresses.data?.addresses.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
             </select>
-          </label>
+          </label>}
         </>)}
         {block('Simulated clock', <>
           <p className="text-3xl font-black tabular-nums">{new Date(now).toLocaleString('en-IN', { weekday: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' })}</p>
           <div className="flex gap-2">{[1, 10, 60].map((s) => <button key={s} aria-pressed={data.speed === s} className={data.speed === s ? 'btn !py-2' : 'btn-ghost !py-2'} onClick={run('/demo/clock', { speed: s })}>{s}×</button>)}</div>
           <button className="btn-ghost w-full" onClick={run('/demo/clock', { demo_start: true })}>Jump to 10:28 pm Thu</button>
+          <p className="text-xs text-neutral-500">A drop opens by itself in these busy hours. Jump to one:</p>
+          <div className="flex flex-wrap gap-2">
+            {data.forecast.filter((p) => p.busy).map(({ hour }) => (
+              <button key={hour} className="btn-sm" onClick={run('/demo/clock', { jump_to: `${data.now.slice(0, 10)}T${String(hour).padStart(2, '0')}:00:00` })}>
+                {hour % 12 || 12} {hour < 12 ? 'am' : 'pm'}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-neutral-500">Each drop stays open for {data.assumptions.window_min} simulated minutes. At any other time, use “Open drop now”.</p>
         </>)}
         {block('Drop', <>
           <p className="text-sm">{data.drop ? <>{data.drop.id}: <b>{data.drop.status}</b> · {data.drop.joined} orders {data.drop.status === 'open' && <Countdown to={data.drop.closes_at} />}</> : 'No drop yet'}</p>
@@ -91,8 +104,8 @@ export function DemoPanel() {
         {block('Economics assumptions (illustrative)',
           <AssumptionInputs keys={[['c_solo_trip', 'C solo trip'], ['b_batch_trip', 'B batch trip'], ['small_order_fee', 'Small-order fee'], ['small_order_threshold', 'Threshold'], ['reduced_delivery_fee', 'Reduced delivery']]} />)}
         {block('Reset', <>
-          <button className="btn-ghost w-full" onClick={() => { sessionStorage.removeItem('hostGroup'); run('/demo/reset', {}, 'Demo reset')() }}>Reset demo (keeps your Swiggy cart)</button>
-          <button className="btn-ghost w-full !text-red-700" onClick={resetCart}>Reset my Swiggy cart</button>
+          <button className="btn-ghost w-full" onClick={() => { sessionStorage.removeItem('hostGroup'); run('/demo/reset', {}, 'Demo reset')() }}>{data.swiggy.hosted ? 'Reset demo' : 'Reset demo (keeps your Swiggy cart)'}</button>
+          {!data.swiggy.hosted && <button className="btn-ghost w-full !text-red-700" onClick={resetCart}>Reset my Swiggy cart</button>}
         </>)}
       </div>
     </div>

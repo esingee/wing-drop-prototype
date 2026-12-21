@@ -22,6 +22,7 @@ def features(r: Restaurant, hostel_id: str, hour: int) -> dict:
     angle = math.radians((seeded("angle", r.id) - 0.5) * 40)  # MCP gives no coordinates
     return {
         "id": r.id, "name": r.name, "cuisines": r.cuisines, "rating": r.avg_rating,
+        "image_url": r.image_url, "area": r.area,
         "solo_eta_min": eta, "prep_time_min": max(eta - travel, 1), "distance_km": round(distance, 1),
         "kitchen_load_pct": int(20 + seeded("load", r.id, hostel_id) * 75),
         "popularity": seeded("pop", r.id, hostel_id, hour),

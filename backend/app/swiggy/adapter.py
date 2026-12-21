@@ -11,17 +11,30 @@ from .live import LiveBackend
 MUTATING = {"update_food_cart", "flush_food_cart"}
 
 
+class _NoLive:
+    """Hosted build: there is no live client to call, and no token file is ever read."""
+    connects = 0
+
+    async def call(self, tool, args):
+        raise SwiggyError("Live Swiggy is switched off on this site")
+
+    async def close(self):
+        pass
+
+
 class SwiggyFood:
     def __init__(self, log: CallLog, mode: str = config.DEFAULT_MODE, live=None, fixture=None):
         self.log = log
         self.mode = mode
-        self.live = live or LiveBackend()
+        self.live = live or (_NoLive() if config.HOSTED else LiveBackend())
         self.fixture = fixture or FixtureBackend()
         self.last_source = mode
 
     def set_mode(self, mode: str):
         if mode not in ("live", "fixture"):
             raise ValueError("mode must be live or fixture")
+        if mode == "live" and config.HOSTED:
+            raise SwiggyError("Live Swiggy is switched off on this site")
         self.mode = mode
 
     async def call(self, tool: str, args: dict, confirmed: bool = False) -> tuple[dict, str]:
@@ -90,4 +103,5 @@ class SwiggyFood:
         await self.call("flush_food_cart", {}, confirmed=confirmed)
 
     def status(self):
-        return {"mode": self.mode, "signed_in": oauth.signed_in(), "recorded": self.fixture.is_recorded}
+        return {"mode": self.mode, "signed_in": False if config.HOSTED else oauth.signed_in(),
+                "recorded": self.fixture.is_recorded, "hosted": config.HOSTED}

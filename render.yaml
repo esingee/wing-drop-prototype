@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: wing-drop-prototype
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health

@@ -5,14 +5,16 @@ const shot = (name: string) => ({ path: `test-results/shots/${name}.png`, fullPa
 test('the demo script, start to finish, on fixtures', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 420, height: 900 } })
   const student = await context.newPage()
-  const desk = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  // Hosted: a visitor's phone view and demo panel are tabs of one browser, so they share a room.
+  const desk = process.env.E2E_HOSTED === '1' ? await context.newPage() : await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  if (process.env.E2E_HOSTED === '1') await desk.setViewportSize({ width: 1280, height: 900 })
   const errors: string[] = []
   for (const page of [student, desk]) page.on('pageerror', (e) => errors.push(e.message))
 
   await desk.goto('/demo')
   await desk.getByRole('button', { name: 'Reset demo' }).click()
   await student.goto('/')
-  await expect(student.getByText('No drop open right now')).toBeVisible()
+  await expect(student.getByText('No drop right now')).toBeVisible()
 
   // Drop opens
   await desk.getByRole('button', { name: 'Jump to 10:28 pm Thu' }).click()

@@ -10,7 +10,7 @@ type LogEntry = { id: number; ts: string; mode: 'live' | 'fixture' | 'fallback';
 export function DeskNav() {
   return (
     <nav className="flex gap-4 text-sm font-bold">
-      <Link className="text-brand" to="/ops">Ops view</Link><Link className="text-brand" to="/demo">Demo panel</Link>
+      <Link className="text-brand" to="/ops">Ops view</Link><Link className="text-brand" to="/demo">Demo panel</Link><Link className="text-brand" to="/guide">Guide</Link>
       <a className="text-brand" href="/" target="_blank" rel="noreferrer">Student app ↗</a>
     </nav>
   )

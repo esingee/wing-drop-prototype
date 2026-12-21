@@ -23,14 +23,15 @@ def restaurants(data: dict) -> list[Restaurant]:
         out.append(Restaurant(
             id=str(r["id"]), name=r["name"], cuisines=r.get("cuisines") or [],
             avg_rating=r.get("avgRating"), delivery_time_min=r.get("deliveryTimeMinutes"),
-            distance_km=r.get("distanceKm"), area=r.get("areaName")))
+            distance_km=r.get("distanceKm"), area=r.get("areaName"), image_url=r.get("imageUrl")))
     return out
 
 
 def _browse_item(i: dict) -> MenuItem:
     return MenuItem(
         id=str(i["id"]), name=i["name"], price=i.get("price") or 0, description=i.get("description"),
-        is_veg=i.get("isVeg"), in_stock=bool(i.get("inStock", 1)),
+        is_veg=i.get("isVeg"), in_stock=bool(i.get("inStock", 1)), image_url=i.get("imageUrl"),
+        is_bestseller=bool(i.get("isBestseller")),
         has_variants=bool(i.get("hasVariants")), has_addons=bool(i.get("hasAddons")))
 
 
@@ -44,6 +45,9 @@ def menu(data: dict) -> Menu:
             if items:
                 cats.append(MenuCategory(title=title, items=items))
     return Menu(restaurant_id=str(info.get("id", "")), restaurant_name=info.get("name", ""),
+                rating=info.get("avgRating"), total_ratings=info.get("totalRatingsString"),
+                cost_for_two=info.get("costForTwoMessage"), cuisines=info.get("cuisines") or [],
+                area=info.get("areaName"), delivery_time_min=info.get("deliveryTime"),
                 categories=cats, page=data.get("page", 1), has_more=bool(data.get("hasMore")))
 
 
@@ -56,7 +60,8 @@ def _choice(c: dict) -> Choice:
 def search_item(i: dict) -> MenuItem:
     item = MenuItem(
         id=str(i["menu_item_id"]), name=i["name"], price=i.get("price") or 0,
-        is_veg=i.get("isVeg"), in_stock=bool(i.get("inStock", 1)), price_model=i.get("priceModel"))
+        is_veg=i.get("isVeg"), in_stock=bool(i.get("inStock", 1)), image_url=i.get("imageUrl"),
+        is_bestseller=bool(i.get("isBestseller")), price_model=i.get("priceModel"))
     if i.get("variantsV2"):
         item.variant_format = "variantsV2"
         item.variant_groups = [
@@ -123,8 +128,7 @@ def cart_line_args(line: CartLine) -> dict:
         if line.variant_format == "variations":
             out["variants"] = out.pop("variations")
     if line.addons:
-        out["addons"] = [{"group_id": s.group_id, "choice_id": s.choice_id, "quantity": s.quantity}
-                         for s in line.addons]
+        out["addons"] = [{"group_id": s.group_id, "choice_id": s.choice_id} for s in line.addons]
     return out
 
 

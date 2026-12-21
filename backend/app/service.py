@@ -90,8 +90,10 @@ class Service:
         self.batches: list = self.store.all("rider_batch")
         self.counter = meta.get("counter", 41)
         self.address_ids: dict = meta.get("address_ids", {})
+        self.address_labels: dict = meta.get("address_labels", {})
         self.live_orders: list[datetime] = []
         self.cart_owner: tuple = (None, None)
+        self.address_cache: dict = {}
         self.pending_friends: list = []
         self.last_slot = meta.get("last_slot") or self._slot(self.clock.now())
         self._clear_caches()
@@ -114,16 +116,32 @@ class Service:
         self.store.put("meta", "state", {
             "now": iso(self.clock.now()), "assumptions": self.assumptions.dict(), "mode": self.swiggy.mode,
             "drop": self.drop, "counter": self.counter, "address_ids": self.address_ids,
+            "address_labels": self.address_labels,
             "last_slot": self.last_slot})
         self.publish("state")
 
     # ---------- address and restaurants ----------
     async def addresses(self):
-        items, source = await self.swiggy.get_addresses()
+        cached = self.address_cache.get(self.swiggy.mode)
+        if cached and time.monotonic() - cached[0] < 300:  # Swiggy asks for one fetch per session
+            items, source = cached[1], cached[2]
+        else:
+            items, source = await self.swiggy.get_addresses()
+            if source != "fallback":
+                self.address_cache[self.swiggy.mode] = (time.monotonic(), items, source)
+        labels = {a.id: a.label for a in items}
+        if any(self.address_labels.get(k) != v for k, v in labels.items()):
+            self.address_labels.update(labels)
+            self.save()
         return {"addresses": [a.model_dump() for a in items], "selected": self.address_ids.get(self.swiggy.mode), "source": source}
 
     def select_address(self, address_id: str):
+        previous = self.address_ids.get(self.swiggy.mode)
+        if previous == address_id:
+            return
         self.address_ids[self.swiggy.mode] = address_id
+        if previous:  # restaurants differ by address
+            self._clear_drop()
         self._clear_caches()
         self.save()
 
@@ -138,6 +156,9 @@ class Service:
         raise UserError("Pick your delivery address in the demo panel first", 409, need="address")
 
     async def restaurants(self):
+        chosen = self.address_ids.get("live")
+        if self.swiggy.mode == "live" and chosen and chosen not in self.address_labels:
+            await self.addresses()  # so the header can name it
         if self.restaurant_cache is None:
             address = await self.address_id()
             found, sources = {}, set()
@@ -169,11 +190,21 @@ class Service:
         if mode == self.swiggy.mode:
             return
         self.swiggy.set_mode(mode)
-        self.drop, self.batches = None, []  # restaurant ids differ between modes
-        self.orders.clear(), self.groups.clear(), self.pending_friends.clear()
-        self.store.clear("drop_", "drop_order", "friends_group", "rider_batch", "economics_snapshot")
+        self._clear_drop()  # restaurant ids differ between modes
         self._clear_caches()
         self.save()
+
+    def _clear_drop(self):
+        self.drop, self.batches = None, []
+        self.orders.clear(), self.groups.clear(), self.pending_friends.clear()
+        self.store.clear("drop_", "drop_order", "friends_group", "rider_batch", "economics_snapshot")
+
+    def delivery(self) -> dict:
+        """What the student app shows at the top. Fixture mode keeps the demo hostel."""
+        if self.swiggy.mode != "live":
+            return {"address_id": None, "label": HOSTEL["entrance_label"]}
+        chosen = self.address_ids.get("live")
+        return {"address_id": chosen, "label": self.address_labels.get(chosen, "No address selected")}
 
     # ---------- drop lifecycle ----------
     @staticmethod
@@ -257,6 +288,8 @@ class Service:
         if speed:
             self.clock.set_speed(speed)
         if jump_to:
+            if self.is_open() and not parse(self.drop["opens_at"]) <= jump_to < parse(self.drop["closes_at"]):
+                self._close()
             self.clock.jump_to(jump_to)
             self.last_slot = None  # entering a slot by jumping can open a drop
         self.save()
@@ -353,7 +386,7 @@ class Service:
             if not cart["items"]:
                 raise UserError("Your cart is empty", 409)
             if expect_drop and not state["quote"]["in_drop"]:
-                raise UserError("The drop window has closed. Review the solo price before paying.", 409, need="review")
+                raise UserError("Drop closed. Check the new price.", 409, need="review")
             items = [{"name": i["name"], "quantity": i["line"]["quantity"], "total": i["total"]} for i in cart["items"]]
             group = self.groups.get(group_code or "")
             if not group or not self.drop or group["drop_id"] != self.drop["id"]:
@@ -368,7 +401,7 @@ class Service:
     async def simulated_order(self, persona: dict, rid: str, lines: list[CartLine], group_code=None):
         featured = self._drop_restaurant(rid)
         if not featured:
-            raise UserError("The drop window has closed", 409)
+            raise UserError("This drop has closed", 409)
         menu = await self.cached_menu(rid)
         catalog = {i.id: i for c in menu.categories for i in c.items}
         items, total = [], 0.0
@@ -572,7 +605,7 @@ class Service:
                     "absorbed": round(max(0, fees - max(0, econ["saving_per_order"] or 0) * len(mine))) if thin else 0}
         my_orders = [o["id"] for o in self.orders.values() if o["persona_id"] == "me"]
         return {
-            "now": iso(now), "speed": self.clock.speed, "hostel": HOSTEL, "drop": view, "batches": self._batch_views(),
+            "now": iso(now), "speed": self.clock.speed, "hostel": HOSTEL, "delivery": self.delivery(), "drop": view, "batches": self._batch_views(),
             "forecast": forecast.next_24h(self.forecast, now.replace(hour=0, minute=0, second=0, microsecond=0),
                                           self.assumptions.min_forecast_orders),
             "assumptions": self.assumptions.dict(), "economics_idle": self.economics(),

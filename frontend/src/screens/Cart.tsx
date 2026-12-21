@@ -45,10 +45,10 @@ export function Cart() {
   // A drop-short solo order would be blocked by the restaurant minimum.
   const blocked = !state.quote.in_drop && state.quote.min_order_shortfall > 0
   return (
-    <Phone title={<><p className="text-sm font-extrabold">{c.restaurant_name}</p><SourceTag source={state.source} /></>}
+    <Phone grey title={<><p className="text-sm font-extrabold">{c.restaurant_name}</p><SourceTag source={state.source} /></>}
       footer={blocked
-        ? <button className="btn w-full" disabled>Add {inr(state.quote.min_order_shortfall)} more to meet the minimum</button>
-        : <Link className="btn block" to="/pay">Proceed to pay {inr(state.pay_total)}</Link>}>
+        ? <button className="btn-green w-full" disabled>Add {inr(state.quote.min_order_shortfall)} more to meet the minimum</button>
+        : <Link className="btn-green block" to="/pay">Proceed to pay {inr(state.pay_total)}</Link>}>
       <DropBanner compact />
       {state.quote.savings > 0 && <p className="rounded-xl bg-green-100 px-3 py-2 text-sm font-bold text-green-800">You save {inr(state.quote.savings)} with this drop</p>}
       {state.over_cap && <p className="rounded-xl bg-red-100 px-3 py-2 text-sm font-bold text-red-800">Builders Club cart cap ({inr(state.cap)}); reduce items for the demo</p>}
@@ -56,21 +56,23 @@ export function Cart() {
         {c.items.map((i) => (
           <div key={i.name + JSON.stringify(i.line)} className="flex items-center gap-2 py-1.5 text-sm">
             <span className="flex-1 font-semibold">{i.name}</span>
-            {[-1, 1].map((d) => (
-              <button key={d} className={`btn-sm ${d < 0 ? 'order-1' : 'order-3'}`} aria-label={`${d < 0 ? 'Remove' : 'Add'} one ${i.name}`} disabled={change.isPending}
-                onClick={() => change.mutate({ restaurant_id: c.restaurant_id!, restaurant_name: c.restaurant_name, line: i.line, delta: d })}>{d < 0 ? '−' : '+'}</button>
-            ))}
-            <span className="order-2 w-4 text-center">{i.line.quantity}</span>
-            <span className="order-4 w-14 text-right">{inr(i.total)}</span>
+            <div className="flex items-center rounded-lg border border-neutral-200 font-extrabold text-add shadow-sm">
+              {([-1, 0, 1] as const).map((d) => d === 0 ? <span key={d} className="w-5 text-center">{i.line.quantity}</span> : (
+                <button key={d} className="px-2.5 py-1 text-base" aria-label={`${d < 0 ? 'Remove' : 'Add'} one ${i.name}`} disabled={change.isPending}
+                  onClick={() => change.mutate({ restaurant_id: c.restaurant_id!, restaurant_name: c.restaurant_name, line: i.line, delta: d })}>{d < 0 ? '−' : '+'}</button>
+              ))}
+            </div>
+            <span className="w-14 text-right font-semibold">{inr(i.total)}</span>
           </div>
         ))}
       </div>
       <div className="card">
-        <p className="text-xs font-bold text-neutral-500">Swiggy cart bill</p>
+        <p className="pb-1 text-sm font-extrabold">Bill Details <span className="text-xs font-semibold text-neutral-500">· Swiggy cart</span></p>
         <Row label="Item total" value={inr(c.item_total)} />
         <Row label="Delivery charge" value={inr(c.delivery_charge)} />
         <Row label="Taxes and charges" value={inr(c.taxes_and_charges)} />
-        <Row label="Swiggy total today" value={inr(c.to_pay)} />
+        <hr className="my-1 border-dashed" />
+        <Row bold label="To Pay on Swiggy today" value={inr(c.to_pay)} />
       </div>
       <DropBill state={state} />
     </Phone>

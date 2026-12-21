@@ -41,8 +41,12 @@ async def record(address_id: str | None, live=None, directory=None):
         out["get_restaurant_menu"][rid] = {**menu, "hasMore": False}  # one page is saved
         custom = [i for c in mapping.menu(menu).categories for i in c.items if i.has_variants or i.has_addons]
         details = []
-        for item in custom[:8]:
-            data = await call("search_menu", {"addressId": address_id, "query": item.name, "restaurantIdOfAddedItem": rid})
+        for item in custom[:2]:
+            try:
+                data = await call("search_menu", {"addressId": address_id, "query": item.name, "restaurantIdOfAddedItem": rid})
+            except Exception as exc:  # one odd item should not lose the whole recording
+                print("   skipped item:", str(exc)[:100])
+                continue
             details += [i for i in data.get("items", []) if str(i.get("menu_item_id")) == item.id]
         out["search_menu"][rid] = details
     try:
@@ -57,5 +61,13 @@ async def record(address_id: str | None, live=None, directory=None):
     print("Saved", path, "- read it before committing: redaction is by field name.")
 
 
+async def main(address_id):
+    live = LiveBackend()
+    try:
+        await record(address_id, live=live)
+    finally:
+        await live.close()
+
+
 if __name__ == "__main__":
-    asyncio.run(record(sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else None))
+    asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else None))
