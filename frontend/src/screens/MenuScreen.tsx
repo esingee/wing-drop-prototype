@@ -11,10 +11,17 @@ export function useChangeCart() {
   const qc = useQueryClient()
   const toast = useToast()
   return useMutation({
-    mutationFn: (v: { restaurant_id: string; restaurant_name?: string; line: CartLine; delta: number; replace?: boolean }) =>
-      api<CartState>('/cart/items', v),
+    mutationFn: async (v: { restaurant_id: string; restaurant_name?: string; line: CartLine; delta: number; replace?: boolean; confirm_empty?: boolean }) => {
+      try {
+        return await api<CartState>('/cart/items', v)
+      } catch (e) {
+        // Swiggy only empties a cart through a separate call, so the last item needs an explicit yes.
+        if (e instanceof ApiError && e.detail.need === 'confirm_empty' && confirm(e.message)) return api<CartState>('/cart/items', { ...v, confirm_empty: true })
+        throw e
+      }
+    },
     onSuccess: (cart) => { qc.setQueryData(['cart'], cart); if (cart.cart.issue) toast(cart.cart.issue) },
-    onError: (e) => { if (!(e instanceof ApiError && e.detail.need === 'replace')) toast(e.message) },
+    onError: (e) => { if (!(e instanceof ApiError && (e.detail.need === 'replace' || e.detail.need === 'confirm_empty'))) toast(e.message) },
   })
 }
 

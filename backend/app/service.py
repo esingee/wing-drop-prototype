@@ -315,7 +315,7 @@ class Service:
         return {"cart": cart.model_dump(), "source": source, "quote": q, "pay_total": total,
                 "over_cap": cart.to_pay > config.CART_CAP_INR, "cap": config.CART_CAP_INR}
 
-    async def change_cart(self, rid: str, name: str | None, line: CartLine, delta: int, replace: bool):
+    async def change_cart(self, rid: str, name: str | None, line: CartLine, delta: int, replace: bool, confirm_empty: bool = False):
         sample = not self.swiggy.fixture.is_recorded and rid in self.swiggy.fixture.data["get_restaurant_menu"]
         if self.swiggy.mode == "live" and sample and not config.HOSTED:
             raise UserError("This is a sample restaurant, so it cannot go in your real Swiggy cart", 409)
@@ -338,7 +338,13 @@ class Service:
                 lines.append(line.model_copy(update={"quantity": delta}))
             else:
                 return await self.cart()
-            await self.swiggy.update_cart(rid, lines, address, name)
+            if self.swiggy.real_cart and not any(x.quantity > 0 for x in lines):
+                # Swiggy cannot be emptied by an update, only by flush_food_cart, which needs a yes.
+                if not confirm_empty:
+                    raise UserError("Remove the last item? This empties your Swiggy cart.", 409, need="confirm_empty")
+                await self.swiggy.flush_cart(confirmed=True)
+            else:
+                await self.swiggy.update_cart(rid, lines, address, name)
             self.cart_owner = (rid, name)
             self.publish("cart")
             return await self.cart()
@@ -347,7 +353,10 @@ class Service:
         async with self.cart_lock:
             address = await self.address_id()
             cart, _ = await self._read_cart(address)
-            if cart.items:
+            if cart.items and self.swiggy.real_cart:
+                await self.swiggy.flush_cart(confirmed=True)  # the panel asked "Empty your REAL Swiggy cart?" first
+                cart, _ = await self.swiggy.get_cart(address)
+            elif cart.items:
                 lines = [i.line.model_copy(update={"quantity": 0}) for i in cart.items]
                 await self.swiggy.update_cart(cart.restaurant_id or "", lines, address)
                 cart, _ = await self.swiggy.get_cart(address)

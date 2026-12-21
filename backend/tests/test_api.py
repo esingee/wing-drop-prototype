@@ -264,3 +264,40 @@ def test_room_cookie_is_secure_behind_a_proxy(monkeypatch):
     with TestClient(main.app) as c:
         r = c.get("/api/state", headers={"x-forwarded-proto": "https"})
         assert "Secure" in r.headers["set-cookie"]
+
+
+def test_real_cart_removal_never_sends_zero_quantity(api):
+    """Swiggy answers quantity 0 with a 500 and empties a cart only through flush_food_cart (needs a yes)."""
+    from app.swiggy.fixture import FixtureBackend
+    fx, sent = FixtureBackend(), []
+
+    class Stub:
+        connects = 0
+
+        def signed_in(self):
+            return True
+
+        async def call(self, tool, args):
+            sent.append((tool, args))
+            if tool == "update_food_cart" and any(i["quantity"] <= 0 for i in args["cartItems"]):
+                raise AssertionError("quantity 0 was sent to Swiggy")
+            if tool == "update_food_cart":
+                fx.reset_cart()                          # Swiggy takes the whole cart, not a change
+            return fx.call(tool, args)
+
+    main.svc.swiggy.live = Stub()
+    main.svc.swiggy.fixture.is_recorded = True          # lets sample ids stand in for real ones
+    ok(api.post("/api/mode", json={"mode": "live"}))
+    ok(api.post("/api/addresses/select", json={"address_id": ok(api.get("/api/addresses"))["addresses"][0]["id"]}))
+    items = ok(api.get("/api/restaurants/s101/menu"))["categories"][0]["items"]
+    add = lambda it, d, **kw: api.post("/api/cart/items", json={"restaurant_id": "s101", "line": {"menu_item_id": it["id"], "quantity": 1}, "delta": d, **kw})
+    ok(add(items[0], 1)), ok(add(items[1], 1))
+    ok(add(items[0], -1))                                # one of two: the other is sent alone
+    assert [i["menu_item_id"] for i in sent[-2][1]["cartItems"]] == [items[1]["id"]]
+    before = len(sent)
+    refused = add(items[1], -1)                          # the last one: needs a yes first
+    assert refused.status_code == 409 and refused.json()["need"] == "confirm_empty"
+    assert all(t != "flush_food_cart" for t, _ in sent[before:])
+    ok(add(items[1], -1, confirm_empty=True))
+    assert "flush_food_cart" in [t for t, _ in sent[before:]]
+    assert ok(api.get("/api/cart"))["cart"]["items"] == []

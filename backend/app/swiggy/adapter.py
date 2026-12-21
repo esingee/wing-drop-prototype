@@ -122,7 +122,15 @@ class SwiggyFood:
             "restaurantIdOfAddedItem": restaurant_id, "query": query, "addressId": address_id})
         return mapping.search_items(data, restaurant_id), source
 
+    @property
+    def real_cart(self) -> bool:
+        """True when cart calls go to the user's real Swiggy cart (local live mode)."""
+        return self.mode == "live" and not config.HOSTED
+
     async def update_cart(self, restaurant_id: str, items: list[CartLine], address_id: str, restaurant_name: str | None = None):
+        if self.real_cart:
+            # Swiggy takes the whole intended cart. A quantity of 0 is answered with a 500, so removed items are left out.
+            items = [i for i in items if i.quantity > 0]
         await self.call("update_food_cart", {
             "restaurantId": restaurant_id, "restaurantName": restaurant_name, "addressId": address_id,
             "cartItems": [mapping.cart_line_args(i) for i in items]})

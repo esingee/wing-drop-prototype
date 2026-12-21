@@ -167,6 +167,7 @@ class CartChange(BaseModel):
     line: CartLine
     delta: int = Field(ge=-20, le=20)
     replace: bool = False
+    confirm_empty: bool = False
 
 
 class Pay(BaseModel):
@@ -301,7 +302,7 @@ async def cart():
 
 @app.post("/api/cart/items")
 async def cart_items(body: CartChange):
-    return await svc.change_cart(body.restaurant_id, body.restaurant_name, body.line, body.delta, body.replace)
+    return await svc.change_cart(body.restaurant_id, body.restaurant_name, body.line, body.delta, body.replace, body.confirm_empty)
 
 
 @app.get("/api/payment-options")
