@@ -1,5 +1,9 @@
 # Wing Drop prototype
 
+**Hosted on:** Render (free plan), service `wing-drop-prototype`, deployed from this repo's `main` branch via `render.yaml` and the `Dockerfile`.
+Live URL: `https://wing-drop-prototype.onrender.com` (confirm in the Render dashboard; Render adds a suffix if the name was taken).
+It sleeps after ~15 minutes idle, so open it a couple of minutes before a demo. Manage it at https://dashboard.render.com.
+
 > Everything below is also on the **Guide** page inside the app (`/guide`, linked from the ops view, demo panel and student home), for people who never open this repo.
 
 
