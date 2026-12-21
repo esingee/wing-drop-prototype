@@ -14,7 +14,7 @@ export function Tracking() {
   if (order.error) return <Phone title={title}><ErrorNote error={order.error} /></Phone>
   if (!o) return <Phone title={title}><Loading /></Phone>
   return (
-    <Phone grey title={title} back={false} footer={<Link className="btn-ghost block" to="/">Home</Link>}>
+    <Phone grey title={title} back={false} footer={<Link className="btn-ghost block" to="/app">Home</Link>}>
       {o.waiting_for_window && o.closes_at ? (
         <div className="rounded-2xl bg-add p-5 text-white shadow-lg">
           <p className="font-extrabold">Your drop is being prepared</p>
@@ -54,7 +54,7 @@ export function Tracking() {
 export function Savings() {
   const { data } = useAppState()
   return (
-    <Phone title={<b>Drop savings</b>} footer={<Link className="btn block" to="/">Done</Link>}>
+    <Phone title={<b>Drop savings</b>} footer={<Link className="btn block" to="/app">Done</Link>}>
       {!data ? <Loading /> : (
         <div className="rounded-3xl bg-gradient-to-br from-brand to-orange-700 p-6 text-center text-white">
           <p className="text-sm font-bold">This month you saved</p>

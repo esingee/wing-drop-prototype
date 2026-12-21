@@ -13,6 +13,12 @@ export function Guide() {
     <div className="mx-auto max-w-3xl space-y-4 p-6">
       <header className="flex items-end justify-between pr-28"><h1 className="text-2xl font-black">Guide</h1><DeskNav /></header>
 
+      <div className="grid gap-2 sm:grid-cols-3">
+        <Link className="btn block text-center" to="/app">Launch student app</Link>
+        <Link className="btn-ghost block text-center" to="/demo">Open demo panel</Link>
+        <Link className="btn-ghost block text-center" to="/ops">Open ops view</Link>
+      </div>
+
       <Section title="What this is">
         <p><b>Wing Drop</b> is a prototype of a Swiggy feature for hostels. At the hours when a hostel usually orders late-night food,
           Swiggy opens a short <b>drop</b>. Everyone who orders in that window is delivered together to the hostel entrance by one rider,
@@ -22,7 +28,7 @@ export function Guide() {
       </Section>
 
       <Section title="The three parts">
-        <p><Link className="font-bold text-brand underline" to="/" target="_blank">Student app</Link> · what a student sees: the Swiggy-style
+        <p><Link className="font-bold text-brand underline" to="/app" target="_blank">Student app</Link> · what a student sees: the Swiggy-style
           home, the drop, ordering, paying (simulated), tracking and inviting friends. It is made for a phone-sized screen.</p>
         <p><Link className="font-bold text-brand underline" to="/ops">Ops view</Link> · what Swiggy would see: the forecast for the hostel,
           the live drop, whether the drop makes money for Swiggy, how orders are grouped onto riders, and a log of every call made to Swiggy.</p>
@@ -31,10 +37,20 @@ export function Guide() {
         <p>Open the student app and the demo panel in two tabs of the same browser. They share one demo, and anything you do in one shows up in the other.</p>
       </Section>
 
+      <Section title="All pages">
+        <ul className="space-y-1 pl-1">
+          <li><code>/</code> and <code>/guide</code> · this guide</li>
+          <li><code>/app</code> · student app home. Also <code>/drop</code>, <code>/bolt</code>, <code>/99</code>, <code>/eatright</code>, <code>/reorder</code>, <code>/r/&lt;restaurant&gt;</code>, <code>/cart</code>, <code>/pay</code>, <code>/track/&lt;order&gt;</code>, <code>/savings</code>, <code>/friends/&lt;code&gt;</code>, <code>/join/&lt;code&gt;</code></li>
+          <li><code>/demo</code> · demo panel</li>
+          <li><code>/ops</code> · ops view</li>
+        </ul>
+        <p>{hosted ? 'No sign-in is needed anywhere on this site.' : 'Sign-in to Swiggy is only needed for live mode; everything else works without it.'}</p>
+      </Section>
+
       <Section title="Try it in two minutes">
         <ol className="list-decimal space-y-1 pl-5">
           <li>Open the <Link className="font-bold text-brand underline" to="/demo">Demo panel</Link> and press <b>Reset demo</b>, then <b>Jump to 10:28 pm Thu</b>. A drop opens.</li>
-          <li>In the <Link className="font-bold text-brand underline" to="/" target="_blank">Student app</Link>, tap the orange <b>H12 drop open</b> banner and pick a restaurant.</li>
+          <li>In the <Link className="font-bold text-brand underline" to="/app" target="_blank">Student app</Link>, tap the orange <b>H12 drop open</b> banner and pick a restaurant.</li>
           <li>Add a dish, open the cart and note <b>You save ₹25 with this drop</b>. Then pay (nothing is charged) and tap <b>Track order</b>.</li>
           <li>Back on Home, tap <b>Order with friends</b>. Copy the invite link into another browser or phone, enter any phone number and the OTP <b>1234</b>, and order. Or press <b>Friends join</b> in the demo panel.</li>
           <li>Watch the <Link className="font-bold text-brand underline" to="/ops">Ops view</Link>: the drop fills up, the economics test shows whether the drop pays for itself, and riders are assigned when the drop closes.</li>

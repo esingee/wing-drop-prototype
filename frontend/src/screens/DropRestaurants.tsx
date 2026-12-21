@@ -11,7 +11,7 @@ export function DropRestaurants() {
     return (
       <Phone back={false} title={<b>Drop</b>} footer={<BottomNav />}>
         <p className="card text-sm">No drop right now.</p>
-        <Link className="btn block" to="/">Browse restaurants</Link>
+        <Link className="btn block" to="/app">Browse restaurants</Link>
       </Phone>
     )
   return (

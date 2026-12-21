@@ -41,7 +41,7 @@ export function Cart() {
   const state = cart.data
   const c = state.cart
   if (!c.items.length)
-    return <Phone title={<b>Cart</b>}><p className="card text-sm">Your cart is empty.</p><Link className="btn block" to="/">Browse restaurants</Link></Phone>
+    return <Phone title={<b>Cart</b>}><p className="card text-sm">Your cart is empty.</p><Link className="btn block" to="/app">Browse restaurants</Link></Phone>
   // A drop-short solo order would be blocked by the restaurant minimum.
   const blocked = !state.quote.in_drop && state.quote.min_order_shortfall > 0
   return (

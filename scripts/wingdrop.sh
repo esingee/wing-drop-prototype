@@ -26,7 +26,8 @@ healthy() {
 }
 
 links() {
-  echo "  Student app : http://localhost:5173"
+  echo "  Guide       : http://localhost:5173"
+  echo "  Student app : http://localhost:5173/app"
   echo "  Demo panel  : http://localhost:5173/demo"
   echo "  Ops view    : http://localhost:5173/ops"
 }

@@ -142,7 +142,7 @@ export function ErrorNote({ error, retry }: { error: unknown; retry?: () => void
       <p>{(error as Error)?.message ?? 'Something went wrong'}</p>
       <div className="mt-2 flex gap-2">
         {retry && <button className="btn-sm" onClick={retry}>Try again</button>}
-        <Link className="btn-sm" to="/">Home</Link>
+        <Link className="btn-sm" to="/app">Home</Link>
       </div>
     </div>
   )

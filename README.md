@@ -25,7 +25,8 @@ make dev
 
 | Page | URL |
 | --- | --- |
-| Student app | http://localhost:5173/ |
+| Start here (guide) | http://localhost:5173/ |
+| Student app | http://localhost:5173/app |
 | Demo control panel | http://localhost:5173/demo |
 | Ops view ("What Swiggy would build") | http://localhost:5173/ops |
 

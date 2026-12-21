@@ -13,7 +13,7 @@ test('the demo script, start to finish, on fixtures', async ({ browser }) => {
 
   await desk.goto('/demo')
   await desk.getByRole('button', { name: 'Reset demo' }).click()
-  await student.goto('/')
+  await student.goto('/app')
   await expect(student.getByText('No drop right now')).toBeVisible()
 
   // Drop opens

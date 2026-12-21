@@ -26,7 +26,8 @@ function App() {
       <PrototypeBadge />
       {isError && <p className="bg-red-700 p-2 text-center text-sm font-bold text-white">Backend not reachable. Run `make dev`.</p>}
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Guide />} />
+        <Route path="/app" element={<Home />} />
         <Route path="/drop" element={<DropRestaurants />} />
         <Route path="/r/:rid" element={<MenuScreen />} />
         <Route path="/cart" element={<Cart />} />
@@ -42,7 +43,7 @@ function App() {
         <Route path="/ops" element={<OpsView />} />
         <Route path="/guide" element={<Guide />} />
         <Route path="/demo" element={<DemoPanel />} />
-        <Route path="*" element={<Phone title={<b>Not found</b>}><Link className="btn block" to="/">Back to home</Link></Phone>} />
+        <Route path="*" element={<Phone title={<b>Not found</b>}><Link className="btn block" to="/app">Back to home</Link></Phone>} />
       </Routes>
     </>
   )

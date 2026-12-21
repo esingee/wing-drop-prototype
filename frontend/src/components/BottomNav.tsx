@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 
 // One-colour line icons: they take the link's colour (grey, orange when selected).
 const TABS = [
-  { to: '/', label: 'Food', icon: <><path d="M3 11h18a9 9 0 0 1-18 0Z" /><path d="M8 7c-1-1.5 1-2.500 0-4M12 7c-1-1.500 1-2.500 0-4M16 7c-1-1.500 1-2.500 0-4" /></> },
+  { to: '/app', label: 'Food', icon: <><path d="M3 11h18a9 9 0 0 1-18 0Z" /><path d="M8 7c-1-1.5 1-2.500 0-4M12 7c-1-1.500 1-2.500 0-4M16 7c-1-1.500 1-2.500 0-4" /></> },
   { to: '/drop', label: 'Drop', icon: <path d="M12 3s6.5 7 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 10 12 3 12 3Z" /> },
   { to: '/bolt', label: 'Bolt', icon: <path d="M13 2 5 13.500h6L10 22l9-12h-6.500L13 2Z" /> },
   { to: '/99', label: '99 Store', icon: <><path d="M4 9h16l-1 11H5L4 9Z" /><path d="M8.500 9V7a3.500 3.500 0 0 1 7 0v2" /><text x="12" y="17.500" textAnchor="middle" fontSize="7.500" fontWeight="800" fill="currentColor" stroke="none">99</text></> },

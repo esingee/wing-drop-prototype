@@ -34,7 +34,7 @@ export function Payment() {
   if (phase === 'paying') return <Phone title={<b>Payment</b>} back={false}><div className="mx-auto mt-24 h-10 w-10 animate-spin rounded-full border-4 border-brand border-t-transparent" /><Loading label="Processing simulated payment…" /></Phone>
   if (cart.error) return <Phone title={<b>Payment</b>}><ErrorNote error={cart.error} retry={() => cart.refetch()} /></Phone>
   if (!cart.data) return <Phone title={<b>Payment</b>}><Loading /></Phone>
-  if (!cart.data.cart.items.length) return <Phone title={<b>Payment</b>}><p className="card text-sm">Nothing to pay for.</p><Link className="btn block" to="/">Home</Link></Phone>
+  if (!cart.data.cart.items.length) return <Phone title={<b>Payment</b>}><p className="card text-sm">Nothing to pay for.</p><Link className="btn block" to="/app">Home</Link></Phone>
 
   async function pay() {
     const inDrop = cart.data!.quote.in_drop
