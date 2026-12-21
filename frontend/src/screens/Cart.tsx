@@ -62,7 +62,9 @@ export function Cart() {
                   onClick={() => change.mutate({ restaurant_id: c.restaurant_id!, restaurant_name: c.restaurant_name, line: i.line, delta: d })}>{d < 0 ? '−' : '+'}</button>
               ))}
             </div>
-            <span className="w-14 text-right font-semibold">{inr(i.total)}</span>
+            <span className="w-14 text-right font-semibold">
+              {i.original ? <s className="block text-xs font-normal text-neutral-400">{inr(i.original)}</s> : null}{inr(i.total)}
+            </span>
           </div>
         ))}
       </div>

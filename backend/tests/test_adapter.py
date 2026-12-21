@@ -52,3 +52,11 @@ def test_redaction():
                              "addressId": "addr_abc123", "note": "call +91 9876543210", "menu_item_id": "9876543210"}))
     assert "Room 4" not in out and "+91" not in out and "addr_abc123" not in out
     assert '"menu_item_id": "9876543210"' in out
+
+
+def test_cart_shows_swiggy_item_offer():
+    from app.swiggy import mapping
+    cart = mapping.cart({"data": {"items": [{"menu_item_id": 1, "name": "Veg Parcel", "quantity": 1,
+                                             "subtotal": 39, "total": 39, "final_price": 19}],
+                                  "pricing": {"item_total": 19}}})
+    assert (cart.items[0].total, cart.items[0].original) == (19, 39)

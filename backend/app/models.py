@@ -89,6 +89,7 @@ class CartItem(BaseModel):
     line: CartLine
     name: str
     total: float
+    original: float | None = None  # before a Swiggy item offer, when one applies
 
 
 class Cart(BaseModel):

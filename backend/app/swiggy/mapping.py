@@ -104,9 +104,16 @@ def cart(data: dict) -> Cart:
     body = data.get("data") or data  # tolerate one level less nesting
     rest = body.get("restaurant") or {}
     pricing = body.get("pricing") or {}
+    def paid(i):
+        return next((i[k] for k in ("final_price", "total", "subtotal") if i.get(k) is not None), 0)
+
+    def before_offer(i):
+        was = max((i.get(k) or 0 for k in ("subtotal", "total")), default=0)
+        return was if was > paid(i) else None
+
     items = [
         CartItem(
-            name=i["name"], total=i.get("final_price") or i.get("total") or i.get("subtotal") or 0,
+            name=i["name"], total=paid(i), original=before_offer(i),
             line=CartLine(menu_item_id=str(i["menu_item_id"]), quantity=i["quantity"],
                           variants=_selections(i.get("variants"), ("variation_id", "variationId", "id")),
                           addons=_selections(i.get("addons"), ("choice_id", "id"))))
