@@ -46,7 +46,7 @@ def url():
 
 
 def test_live_calls_go_over_mcp(url, monkeypatch):
-    async def token():
+    async def token(*_):
         return "test-token"
 
     monkeypatch.setattr(oauth, "access_token", token)
@@ -68,7 +68,7 @@ def test_live_calls_go_over_mcp(url, monkeypatch):
 
 
 def test_failed_connection_backs_off_instead_of_hammering(monkeypatch):
-    async def no_token():
+    async def no_token(*_):
         raise SwiggyError("Not signed in to Swiggy")
 
     monkeypatch.setattr(oauth, "access_token", no_token)

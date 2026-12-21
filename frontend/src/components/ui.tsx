@@ -46,7 +46,7 @@ export function SourceTag({ source }: { source?: Source }) {
   const { data } = useAppState()
   if (!source) return null
   const saved = data?.swiggy.recorded ? 'Recorded Swiggy data' : 'Sample data (not from Swiggy)'
-  const text = source === 'live' ? 'Live from Swiggy' : source === 'fallback' ? `Swiggy MCP unavailable · ${saved.toLowerCase()}` : saved
+  const text = source === 'live' ? 'Live from Swiggy' : source === 'simulated' ? 'Simulated cart · your Swiggy cart is untouched' : source === 'fallback' ? `Swiggy MCP unavailable · ${saved.toLowerCase()}` : saved
   return <span className={`inline-block rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${source === 'live' ? 'bg-green-100 text-green-800' : 'bg-neutral-100 text-neutral-600'}`}>{text}</span>
 }
 

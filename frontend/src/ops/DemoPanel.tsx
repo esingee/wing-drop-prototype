@@ -19,6 +19,8 @@ export function DemoPanel() {
     queryFn: () => api<{ addresses: { id: string; label: string }[]; selected: string | null; source: Source }>('/addresses'),
   })
   if (!data) return <Loading />
+  const hosted = !!data.swiggy.hosted
+  const noSignin = hosted && !data.swiggy.signin  // public site with Swiggy sign-in switched off
 
   const run = (path: string, body: unknown = {}, done?: string) => async () => {
     try {
@@ -28,7 +30,7 @@ export function DemoPanel() {
     } catch (e) { toast((e as Error).message) }
   }
   const resetCart = async () => {
-    if (live && !confirm('Empty your REAL Swiggy cart?')) return
+    if (live && !data?.swiggy.hosted && !confirm('Empty your REAL Swiggy cart?')) return
     let problem = 'Items remain.'
     try {
       const { empty } = await api<{ empty: boolean }>('/demo/reset-swiggy-cart', {})
@@ -45,7 +47,7 @@ export function DemoPanel() {
       {params.get('signin') && <p className={`card text-sm font-bold ${params.get('signin') === 'ok' ? 'text-green-700' : 'text-red-700'}`}>{params.get('signin') === 'ok' ? 'Signed in to Swiggy.' : 'Swiggy sign-in failed. Fixture mode still works; check the backend log.'}</p>}
       <div className="grid gap-4 md:grid-cols-2">
         {block('Data source', <>
-          {data.swiggy.hosted ? (
+          {noSignin ? (
             <p className="text-sm">This public site uses sample data only. It never connects to Swiggy.</p>
           ) : (<>
           <div className="flex gap-2">
@@ -56,13 +58,14 @@ export function DemoPanel() {
           <p className="text-xs text-neutral-500">Switching clears the current drop and simulated orders. Fixture data: {data.swiggy.recorded ? 'recorded from Swiggy' : 'hand-written sample'}.</p>
           <p className="text-sm">Swiggy sign-in: <b>{data.swiggy.signed_in ? 'signed in' : 'not signed in'}</b></p>
           {data.swiggy.signed_in ? <button className="btn-sm" onClick={run('/auth/logout')}>Forget sign-in</button>
-            : <a className="btn-sm inline-block" href="http://localhost:8000/api/auth/login">Sign in to Swiggy</a>}
+            : <a className="btn-sm inline-block" href="/api/auth/login">Sign in to Swiggy</a>}
+          {hosted && !data.swiggy.signed_in && <p className="text-xs text-neutral-500">Optional. Signing in lets this site read your saved addresses and nearby restaurants so you see live Swiggy data. Your sign-in is kept in memory only and is forgotten when you press Forget sign-in or leave. Without it, everything works with sample data.</p>}
           {live && notice && (
-            <p className="rounded-xl bg-amber-100 p-3 text-xs font-bold text-amber-900">Live mode edits your real Swiggy cart. No order will be placed.
+            <p className="rounded-xl bg-amber-100 p-3 text-xs font-bold text-amber-900">{hosted ? 'Live mode reads real restaurants and menus. The cart here is simulated: your real Swiggy cart is never changed, and no order is placed.' : 'Live mode edits your real Swiggy cart. No order will be placed.'}
               <button className="btn-sm ml-2" onClick={() => { sessionStorage.setItem('cartNotice', '1'); setNotice(false) }}>Got it</button></p>
           )}
           </>)}
-          {!data.swiggy.hosted && <label className="block text-xs font-semibold">Delivery address
+          {!noSignin && <label className="block text-xs font-semibold">Delivery address
             <select className="input mt-1" value={addresses.data?.selected ?? ''} disabled={!addresses.data}
               onChange={(e) => {
                 const a = addresses.data!.addresses.find((x) => x.id === e.target.value)!
@@ -104,8 +107,8 @@ export function DemoPanel() {
         {block('Economics assumptions (illustrative)',
           <AssumptionInputs keys={[['c_solo_trip', 'C solo trip'], ['b_batch_trip', 'B batch trip'], ['small_order_fee', 'Small-order fee'], ['small_order_threshold', 'Threshold'], ['reduced_delivery_fee', 'Reduced delivery']]} />)}
         {block('Reset', <>
-          <button className="btn-ghost w-full" onClick={() => { sessionStorage.removeItem('hostGroup'); run('/demo/reset', {}, 'Demo reset')() }}>{data.swiggy.hosted ? 'Reset demo' : 'Reset demo (keeps your Swiggy cart)'}</button>
-          {!data.swiggy.hosted && <button className="btn-ghost w-full !text-red-700" onClick={resetCart}>Reset my Swiggy cart</button>}
+          <button className="btn-ghost w-full" onClick={() => { sessionStorage.removeItem('hostGroup'); run('/demo/reset', {}, 'Demo reset')() }}>{hosted ? 'Reset demo' : 'Reset demo (keeps your Swiggy cart)'}</button>
+          {!noSignin && <button className="btn-ghost w-full !text-red-700" onClick={resetCart}>{hosted ? 'Clear simulated cart' : 'Reset my Swiggy cart'}</button>}
         </>)}
       </div>
     </div>

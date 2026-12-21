@@ -317,7 +317,7 @@ class Service:
 
     async def change_cart(self, rid: str, name: str | None, line: CartLine, delta: int, replace: bool):
         sample = not self.swiggy.fixture.is_recorded and rid in self.swiggy.fixture.data["get_restaurant_menu"]
-        if self.swiggy.mode == "live" and sample:
+        if self.swiggy.mode == "live" and sample and not config.HOSTED:
             raise UserError("This is a sample restaurant, so it cannot go in your real Swiggy cart", 409)
         async with self.cart_lock:
             address = await self.address_id()

@@ -89,6 +89,9 @@ def test_foreign_origin_cannot_edit_cart(api):
 
 
 class LiveAddresses:
+    def signed_in(self):
+        return True
+
     async def call(self, tool, args):
         return {"addresses": [{"id": "a1", "addressTag": "Home", "addressLine": "Flat 3, Powai, Mumbai"}]}
 
@@ -133,7 +136,7 @@ def test_hosted_cannot_reach_swiggy(hosted):
         assert a.request("GET" if path != "/api/auth/logout" else "POST", path).status_code == 404
     assert a.post("/api/demo/reset-swiggy-cart").status_code == 404
     state = ok(a.get("/api/state"))
-    assert state["swiggy"] == {"mode": "fixture", "signed_in": False, "recorded": False, "hosted": True}
+    assert state["swiggy"] == {"mode": "fixture", "signed_in": False, "recorded": False, "hosted": True, "signin": False}
     ok(a.get("/api/restaurants"))
     ok(a.get("/api/cart"))
     assert {e["mode"] for e in main.rooms[a.cookies["wd_room"]].log.entries} <= {"fixture"}
@@ -159,3 +162,105 @@ def test_hosted_refuses_other_origins_but_not_its_own(hosted):
 
 def test_local_still_refuses_foreign_hosts(api):
     assert api.get("/api/health", headers={"host": "wingdrop.example.com"}).status_code == 403
+
+
+# ---- public build with visitors signing in to their own Swiggy account ----
+
+@pytest.fixture
+def signin(monkeypatch):
+    from urllib.parse import parse_qs, urlparse
+    from app.swiggy import oauth
+    monkeypatch.setattr(config, "HOSTED", True)
+    monkeypatch.setattr(config, "HOSTED_SIGNIN", True)
+    monkeypatch.setattr(config, "REDIRECT_URI", "https://wingdrop.example.com/auth/callback")
+    oauth._pending.clear()
+
+    async def register():
+        return "cid"
+
+    async def tokens(body):
+        return {"access_token": "tok-" + body["code"], "refresh_token": "r", "expires_in": 3600}
+
+    def nowhere(self, token):
+        raise AssertionError("a visitor's token was written to disk")
+
+    monkeypatch.setattr(oauth, "_register", register)
+    monkeypatch.setattr(oauth, "_token_request", tokens)
+    monkeypatch.setattr(oauth.FileStore, "set", nowhere)
+    with TestClient(main.app, base_url="https://wingdrop.example.com", follow_redirects=False) as a, \
+         TestClient(main.app, base_url="https://wingdrop.example.com", follow_redirects=False) as b:
+        def login(client, code):
+            go = client.get("/api/auth/login")
+            assert go.status_code in (302, 307)
+            state = parse_qs(urlparse(go.headers["location"]).query)["state"][0]
+            return state, lambda c=client, s=None: c.get("/auth/callback", params={"code": code, "state": s or state})
+        yield a, b, login
+
+
+def live_stub(room):
+    """Stands in for Swiggy's servers; records what a visitor's room would send."""
+    from app.swiggy.fixture import FixtureBackend
+    fx, sent = FixtureBackend(), []
+
+    async def call(tool, args):
+        sent.append(tool)
+        return fx.call(tool, args)
+
+    room.swiggy.live.call = call
+    return sent
+
+
+def test_each_visitor_signs_in_separately(signin):
+    a, b, login = signin
+    assert ok(a.get("/api/state"))["swiggy"]["signin"] is True
+    state, finish = login(a, "A")
+    assert finish().headers["location"].endswith("/demo?signin=ok")
+    assert ok(a.get("/api/state"))["swiggy"]["signed_in"] is True
+    assert ok(b.get("/api/state"))["swiggy"]["signed_in"] is False, "one visitor's sign-in must not sign in another"
+    assert b.post("/api/mode", json={"mode": "live"}).status_code == 400
+    # B cannot finish a sign-in that A started
+    assert login(b, "B")[1](s=state).headers["location"].endswith("signin=failed")
+    assert ok(b.get("/api/state"))["swiggy"]["signed_in"] is False
+    ok(a.post("/api/auth/logout"))
+    assert ok(a.get("/api/state"))["swiggy"] == {"mode": "fixture", "signed_in": False, "recorded": False, "hosted": True, "signin": True}
+
+
+def test_signed_in_visitor_reads_live_but_cart_stays_simulated(signin):
+    a, _, login = signin
+    login(a, "A")[1]()
+    sent = live_stub(main.rooms[a.cookies["wd_room"]])
+    ok(a.post("/api/mode", json={"mode": "live"}))
+    pick = ok(a.get("/api/addresses"))["addresses"][0]["id"]
+    ok(a.post("/api/addresses/select", json={"address_id": pick}))
+    rid = ok(a.get("/api/restaurants"))["items"][0]["id"]
+    menu = ok(a.get(f"/api/restaurants/{rid}/menu"))
+    item = menu["categories"][0]["items"][0]
+    cart = ok(a.post("/api/cart/items", json={"restaurant_id": rid, "line": {"menu_item_id": item["id"], "quantity": 1}, "delta": 1}))
+    assert cart["source"] == "simulated" and cart["cart"]["items"][0]["name"] == item["name"]
+    assert "update_food_cart" not in sent and "get_food_cart" not in sent, "the real cart must not be touched"
+    assert {"search_restaurants", "get_restaurant_menu"} <= set(sent)
+
+
+def test_invite_guests_never_reach_the_hosts_account(signin):
+    a, b, login = signin
+    login(a, "A")[1]()
+    live_stub(main.rooms[a.cookies["wd_room"]])
+    ok(a.post("/api/mode", json={"mode": "live"}))
+    ok(a.post("/api/addresses/select", json={"address_id": ok(a.get("/api/addresses"))["addresses"][0]["id"]}))
+    ok(a.post("/api/demo/clock", json={"demo_start": True}))
+    ok(a.post("/api/drops/open"))
+    code = ok(a.post("/api/groups"))["code"]
+    h = {"x-invite": code}
+    assert ok(b.get("/api/state", headers=h))["delivery"]["label"] == "H12 main entrance"
+    for method, path in (("GET", "/api/addresses"), ("GET", "/api/cart"), ("GET", "/api/auth/login"),
+                         ("POST", "/api/mode"), ("POST", "/api/demo/reset"), ("GET", "/api/ops/mcp-log"), ("POST", "/api/cart/items")):
+        r = b.request(method, path, headers=h)
+        assert r.status_code == 403, (path, r.text[:200], dict(b.cookies), list(main.rooms))
+    assert ok(a.get("/api/state", headers=h))["swiggy"]["signed_in"] is True, "the host's own browser still works"
+
+
+def test_room_cookie_is_secure_behind_a_proxy(monkeypatch):
+    monkeypatch.setattr(config, "HOSTED", True)
+    with TestClient(main.app) as c:
+        r = c.get("/api/state", headers={"x-forwarded-proto": "https"})
+        assert "Secure" in r.headers["set-cookie"]

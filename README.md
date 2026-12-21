@@ -83,21 +83,22 @@ The window is 10 simulated minutes, so at 1× do steps 3–5 within 10 minutes.
 
 ## Hosting a public copy
 
-`WINGDROP_HOSTED=1` builds a public-safe copy: sample data only, no Swiggy sign-in, no live calls
-(the live client does not exist in this mode and the token folder is never read), and one private demo
-per visitor (cookie), so people cannot disturb each other. A friend's invite link opens the host's demo.
+`WINGDROP_HOSTED=1` builds the public copy: one private demo per visitor (cookie), so people cannot disturb
+each other, and a friend's invite link opens the host's demo as a guest (group, drop and menus only).
 One process serves the API and the built web app.
 
-```bash
-make -C frontend build 2>/dev/null || (cd frontend && npm run build)
-cd backend && WINGDROP_HOSTED=1 PORT=8790 uv run uvicorn app.main:app --port 8790
-```
-
-- `Dockerfile` + `render.yaml` deploy it to Render, Fly or any container host. The image has not been
-  built here (no Docker daemon was running); its steps were reproduced by hand on Python 3.13.
-- A free tier that sleeps loses the in-memory demos; visitors just start a fresh one.
+- **Default:** invented sample restaurants; the live Swiggy client does not exist.
+- **With `WINGDROP_HOSTED_SIGNIN=1`** (set in `render.yaml`): a visitor can sign in to their *own* Swiggy account
+  from the demo panel. Their token lives in memory for their demo only (never on disk, never shared, dropped when
+  the demo is evicted or they press Forget sign-in). The site reads their addresses, restaurants and menus;
+  **the cart stays simulated**, so no visitor's real Swiggy cart is ever changed and no order is placed.
+- The OAuth return address is `WINGDROP_PUBLIC_URL` + `/auth/callback` (Render also provides `RENDER_EXTERNAL_URL`).
+  Swiggy accepts it through dynamic client registration. Tell builders@swiggy.in if you expect many visitors.
+- `Dockerfile` + `render.yaml` deploy to Render, Fly or any container host. The image has not been built here
+  (no Docker daemon); its steps were reproduced by hand on Python 3.13.
+- A free tier that sleeps loses the in-memory demos and sign-ins; visitors just start again.
 - `backend/fixtures/recorded.json` (real restaurant data) is git-ignored and never in the image.
-- Tests: `E2E_HOSTED=1 npx playwright test` runs the full demo script against this build.
+- Tests: `E2E_HOSTED=1 npx playwright test` runs the full demo script against the hosted build.
 
 ## Real vs simulated
 

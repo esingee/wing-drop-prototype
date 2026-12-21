@@ -24,7 +24,7 @@ export function Guide() {
           Swiggy opens a short <b>drop</b>. Everyone who orders in that window is delivered together to the hostel entrance by one rider,
           so the small-order fee is waived and the delivery fee is lower.</p>
         <p>It is a student prototype, not affiliated with Swiggy. Payments, riders, fees and the economics are <b>simulated</b>.
-          {hosted ? ' This site uses sample restaurants and never connects to Swiggy.' : ' Restaurants and menus can come from the real Swiggy Food MCP in live mode.'}</p>
+          {hosted ? ' By default this site uses invented sample restaurants. You can optionally sign in to your own Swiggy account to see real ones.' : ' Restaurants and menus can come from the real Swiggy Food MCP in live mode.'}</p>
       </Section>
 
       <Section title="The three parts">
@@ -44,7 +44,7 @@ export function Guide() {
           <li><code>/demo</code> · demo panel</li>
           <li><code>/ops</code> · ops view</li>
         </ul>
-        <p>{hosted ? 'No sign-in is needed anywhere on this site.' : 'Sign-in to Swiggy is only needed for live mode; everything else works without it.'}</p>
+        <p>{hosted ? 'Signing in is optional: open the demo panel, find Data source, press Sign in to Swiggy, then switch to Live. Everything also works without it.' : 'Sign-in to Swiggy is only needed for live mode; everything else works without it.'}</p>
       </Section>
 
       <Section title="Try it in two minutes">
@@ -71,9 +71,9 @@ export function Guide() {
 
       <Section title="Real and simulated">
         <ul className="list-disc space-y-1 pl-5">
-          <li><b>{hosted ? 'Sample data' : 'Real (live mode)'}</b> · {hosted ? 'restaurants, menus and prices are invented and tagged “Sample data (not from Swiggy)”.' : 'restaurants, menus, photos and your cart come from Swiggy, tagged “Live from Swiggy”.'}</li>
+          <li><b>{hosted ? 'Sample data, or real after sign-in' : 'Real (live mode)'}</b> · {hosted ? 'by default restaurants and menus are invented and tagged “Sample data (not from Swiggy)”. After you sign in, restaurants, menus and photos are real and tagged “Live from Swiggy”; the cart stays simulated and your real Swiggy cart is never changed.' : 'restaurants, menus, photos and your cart come from Swiggy, tagged “Live from Swiggy”.'}</li>
           <li><b>Simulated</b> · the clock, payment, order status, riders, other students, forecasts and every fee and cost. They are marked “simulated” or “illustrative”.</li>
-          <li>No order is ever placed with Swiggy and no money moves.</li>
+          <li>No order is ever placed with Swiggy and no money moves. After sign-in this site only reads your addresses, restaurants and menus, and your sign-in is kept in memory only.</li>
         </ul>
       </Section>
 

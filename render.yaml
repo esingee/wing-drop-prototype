@@ -4,3 +4,8 @@ services:
     runtime: docker
     plan: free
     healthCheckPath: /api/health
+    envVars:
+      - key: WINGDROP_HOSTED_SIGNIN   # visitors may sign in to their own Swiggy account (read-only)
+        value: "1"
+      - key: WINGDROP_PUBLIC_URL      # OAuth return address; change if Render gives you a different URL
+        value: https://wing-drop-prototype.onrender.com

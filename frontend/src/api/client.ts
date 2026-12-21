@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
-export type Source = 'live' | 'fixture' | 'fallback' | 'unavailable'
+export type Source = 'live' | 'fixture' | 'fallback' | 'unavailable' | 'simulated'
 export type Selection = { group_id: string; choice_id: string; quantity: number }
 export type CartLine = { menu_item_id: string; quantity: number; variant_format?: string | null; variants: Selection[]; addons: Selection[] }
 export type Choice = { id: string; name: string; price: number; default: boolean; in_stock: boolean }
@@ -20,7 +20,7 @@ export type Drop = { id: string; status: 'open' | 'closed' | 'dispatched' | 'del
 export type AppState = {
   delivery: { address_id: string | null; label: string }; batches: Batch[]; now: string; speed: number; hostel: { id: string; name: string; entrance_label: string }; drop: Drop | null
   forecast: { hour: number; expected: number; busy: boolean }[]; assumptions: Record<string, number>; economics_idle: Economics
-  swiggy: { mode: 'live' | 'fixture'; signed_in: boolean; recorded: boolean; hosted?: boolean }; savings: { saved: number; drops: number }
+  swiggy: { mode: 'live' | 'fixture'; signed_in: boolean; recorded: boolean; hosted?: boolean; signin?: boolean }; savings: { saved: number; drops: number }
   my_order_id: string | null; group_code: string | null
 }
 export type Group = { code: string; drop_id: string; open: boolean; closes_at: string | null; members: { persona_id: string; name: string; joined_via: string; demo_friend: boolean; status: 'deciding' | 'ordered'; restaurant?: string; amount: number }[] }

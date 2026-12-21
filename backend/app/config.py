@@ -9,8 +9,11 @@ SECRETS_DIR = ROOT / ".secrets"
 DB_PATH = Path(os.getenv("WINGDROP_DB", ROOT / "wingdrop.db"))
 
 MCP_URL = os.getenv("SWIGGY_MCP_URL", "https://mcp.swiggy.com/food")
-REDIRECT_URI = os.getenv("SWIGGY_REDIRECT_URI", "http://localhost:8000/auth/callback")
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+# Public build: visitors may sign in to their own Swiggy account (read-only; tokens stay in memory).
+HOSTED_SIGNIN = os.getenv("WINGDROP_HOSTED_SIGNIN") == "1"
+_public = os.getenv("WINGDROP_PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL", "")
+REDIRECT_URI = os.getenv("SWIGGY_REDIRECT_URI", f"{_public.rstrip('/')}/auth/callback" if _public else "http://localhost:8000/auth/callback")
+FRONTEND_URL = os.getenv("FRONTEND_URL", _public.rstrip("/") if os.getenv("WINGDROP_HOSTED") == "1" else "http://localhost:5173")
 # Public build: sample data only, no Swiggy sign-in, no live calls, one private room per visitor.
 HOSTED = os.getenv("WINGDROP_HOSTED") == "1"
 MAX_ROOMS = int(os.getenv("WINGDROP_MAX_ROOMS", "150"))

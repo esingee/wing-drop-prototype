@@ -25,6 +25,7 @@ _local: Service | None = None            # local run: one shared demo, as before
 rooms: dict[str, Service] = {}           # hosted run: one private demo per visitor
 seen: dict[str, float] = {}
 _room: contextvars.ContextVar = contextvars.ContextVar("room", default=None)
+_guest: contextvars.ContextVar = contextvars.ContextVar("guest", default=False)
 
 
 class _Current:
@@ -44,24 +45,28 @@ def _new_room() -> str:
             if now - t > config.ROOM_IDLE_S:
                 victim = rid
                 break
-        rooms.pop(victim).store.db.close()
+        gone = rooms.pop(victim)  # its token (memory only) goes with it
+        gone.store.db.close()
+        asyncio.get_running_loop().create_task(gone.swiggy.live.close())
         seen.pop(victim)
     rid = secrets.token_urlsafe(18)
     rooms[rid] = Service(":memory:")
     return rid
 
 
-def _room_for(request: Request) -> tuple[str, bool]:
-    """An invite link opens the host's demo; otherwise the visitor's own (created on first visit)."""
+def _room_for(request: Request) -> tuple[str, bool, bool]:
+    """(room, newly created, guest). An invite opens the host's demo, but only as a guest."""
+    own = request.cookies.get("wd_room", "")
     invite = (request.headers.get("x-invite") or request.query_params.get("invite") or "").upper()
     if invite:
+        if own in rooms and invite in rooms[own].groups:
+            return own, False, False          # the host's own browser
         for rid, room in rooms.items():
             if invite in room.groups:
-                return rid, False
-    rid = request.cookies.get("wd_room", "")
-    if rid in rooms:
-        return rid, False
-    return _new_room(), True
+                return rid, False, own not in rooms or own != rid
+    if own in rooms:
+        return own, False, False
+    return _new_room(), True, False
 
 
 @asynccontextmanager
@@ -92,7 +97,15 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Wing Drop prototype", lifespan=lifespan)
 
-_HOSTED_OFF = ("/api/auth", "/auth/", "/api/demo/reset-swiggy-cart", "/api/demo/flush-swiggy-cart")
+def _hosted_off() -> tuple:
+    if config.HOSTED_SIGNIN:
+        return ("/api/demo/flush-swiggy-cart",)
+    return ("/api/auth", "/auth/", "/api/demo/reset-swiggy-cart", "/api/demo/flush-swiggy-cart")
+
+
+
+# A friend who arrives by invite link only gets the group, the drop and its menus: never the host's account.
+_GUEST_OK = ("/api/health", "/api/state", "/api/events", "/api/groups", "/api/restaurants")
 
 
 @app.middleware("http")
@@ -102,17 +115,20 @@ async def guard_and_room(request: Request, call_next):
     if config.HOSTED:
         if unsafe and origin and urlparse(origin).netloc != request.headers.get("host"):
             return JSONResponse({"message": "Cross-origin request refused"}, 403)
-        if request.url.path.startswith(_HOSTED_OFF):
+        if request.url.path.startswith(_hosted_off()):
             return JSONResponse({"message": "Not available on this site"}, 404)
-        rid, fresh = _room_for(request)
+        rid, fresh, guest = _room_for(request)
+        if guest and not (request.url.path.startswith(_GUEST_OK) and (request.method == "GET" or request.url.path.startswith("/api/groups"))):
+            return JSONResponse({"message": "Not available from an invite link"}, 403)
         seen[rid] = time.monotonic()
-        token = _room.set(rooms[rid])
+        token, gtoken = _room.set(rooms[rid]), _guest.set(guest)
         try:
             response = await call_next(request)
         finally:
-            _room.reset(token)
+            _room.reset(token), _guest.reset(gtoken)
         if fresh:
-            response.set_cookie("wd_room", rid, max_age=config.ROOM_IDLE_S * 8, httponly=True, samesite="lax", secure=request.url.scheme == "https")
+            secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+            response.set_cookie("wd_room", rid, max_age=config.ROOM_IDLE_S * 8, httponly=True, samesite="lax", secure=secure)
         return response
     # Local run: this server can edit a real cart, so refuse requests made on behalf of other websites.
     if unsafe and origin and origin.split("//")[-1].split(":")[0] not in ("localhost", "127.0.0.1"):
@@ -199,7 +215,10 @@ async def health():
 
 @app.get("/api/state")
 async def state():
-    return svc.state()
+    out = svc.state()
+    if _guest.get():
+        out = {**out, "delivery": {"address_id": None, "label": out["hostel"]["entrance_label"]}}
+    return out
 
 
 @app.get("/api/auth/status")
@@ -209,7 +228,7 @@ async def auth_status():
 
 @app.get("/api/auth/login")
 async def login():
-    return RedirectResponse(await oauth.authorize_url())
+    return RedirectResponse(await oauth.authorize_url(svc.swiggy.live.store))
 
 
 @app.get("/auth/callback")
@@ -217,9 +236,10 @@ async def callback(code: str = "", state: str = "", error: str = ""):
     result = "failed"
     if code and not error:
         try:
-            await oauth.exchange(code, state)
+            await oauth.exchange(code, state, svc.swiggy.live.store)
             result = "ok"
-            await svc.swiggy.live.save_tool_schemas()
+            if not config.HOSTED:
+                await svc.swiggy.live.save_tool_schemas()
         except Exception:
             log.exception("sign-in step failed")
     return RedirectResponse(f"{config.FRONTEND_URL}/demo?signin={result}")
@@ -227,16 +247,21 @@ async def callback(code: str = "", state: str = "", error: str = ""):
 
 @app.post("/api/auth/logout")
 async def logout():
-    oauth.sign_out()
+    if config.HOSTED:
+        svc.set_mode("fixture")
+    svc.swiggy.sign_out()
     svc.save()
     return {"ok": True}
 
 
 @app.post("/api/mode")
 async def mode(body: Mode):
-    if config.HOSTED and body.mode == "live":
-        raise UserError("Live Swiggy is switched off on this site", 400)
-    svc.set_mode(body.mode)
+    try:
+        svc.set_mode(body.mode)
+    except SwiggyError as exc:
+        if config.HOSTED:
+            raise UserError(str(exc), 400)
+        raise
     return svc.swiggy.status()
 
 

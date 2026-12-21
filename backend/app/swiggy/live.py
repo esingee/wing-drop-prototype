@@ -43,12 +43,16 @@ class LiveBackend:
 
     IDLE_CLOSE_S = 600
 
-    def __init__(self):
+    def __init__(self, store=None):
+        self.store = store or oauth.DEFAULT
         self._queue: asyncio.Queue | None = None
         self._task: asyncio.Task | None = None
         self.connects = 0
         self._failures = 0
         self._retry_at = 0.0
+
+    def signed_in(self) -> bool:
+        return oauth.signed_in(self.store)
 
     async def _run(self, fn):
         loop = asyncio.get_running_loop()
@@ -67,7 +71,7 @@ class LiveBackend:
 
     async def _owner(self, queue: asyncio.Queue):
         try:
-            token = await oauth.access_token()
+            token = await oauth.access_token(self.store)
             async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=config.LIVE_TIMEOUT_S) as http:
                 async with streamable_http_client(config.MCP_URL, http_client=http) as streams:
                     async with ClientSession(streams[0], streams[1]) as session:

@@ -12,8 +12,11 @@ MUTATING = {"update_food_cart", "flush_food_cart"}
 
 
 class _NoLive:
-    """Hosted build: there is no live client to call, and no token file is ever read."""
+    """Public build without sign-in: there is no live client to call, and no token is ever read."""
     connects = 0
+
+    def signed_in(self):
+        return False
 
     async def call(self, tool, args):
         raise SwiggyError("Live Swiggy is switched off on this site")
@@ -22,19 +25,27 @@ class _NoLive:
         pass
 
 
+# On the public site a signed-in visitor reads real restaurants and menus, but the cart is simulated:
+# it never touches their real Swiggy cart. These tools are answered here instead of being sent.
+CART_TOOLS = {"update_food_cart", "get_food_cart", "flush_food_cart"}
+
+
 class SwiggyFood:
     def __init__(self, log: CallLog, mode: str = config.DEFAULT_MODE, live=None, fixture=None):
         self.log = log
         self.mode = mode
-        self.live = live or (_NoLive() if config.HOSTED else LiveBackend())
+        if live is None:
+            live = (LiveBackend(oauth.MemoryStore()) if config.HOSTED_SIGNIN else _NoLive()) if config.HOSTED else LiveBackend()
+        self.live = live
         self.fixture = fixture or FixtureBackend()
+        self.sim = None  # hosted: cart built from the live menus this visitor has seen
         self.last_source = mode
 
     def set_mode(self, mode: str):
         if mode not in ("live", "fixture"):
             raise ValueError("mode must be live or fixture")
-        if mode == "live" and config.HOSTED:
-            raise SwiggyError("Live Swiggy is switched off on this site")
+        if mode == "live" and config.HOSTED and not (config.HOSTED_SIGNIN and self.live.signed_in()):
+            raise SwiggyError("Sign in to Swiggy first" if config.HOSTED_SIGNIN else "Live Swiggy is switched off on this site")
         self.mode = mode
 
     async def call(self, tool: str, args: dict, confirmed: bool = False) -> tuple[dict, str]:
@@ -42,10 +53,16 @@ class SwiggyFood:
         args = {k: v for k, v in args.items() if v is not None}
         started = time.monotonic()
         ms = lambda: int((time.monotonic() - started) * 1000)
+        if self.mode == "live" and config.HOSTED and tool in CART_TOOLS:
+            data = self._sim().call(tool, args)
+            self.log.add("simulated", tool, args, True, ms())
+            return data, "simulated"
         if self.mode == "live":
             try:
                 data = await self.live.call(tool, args)
                 self.log.add("live", tool, args, True, ms())
+                if config.HOSTED:
+                    self._remember(tool, args, data)
                 return data, "live"
             except ForbiddenToolError:
                 raise
@@ -71,6 +88,25 @@ class SwiggyFood:
     async def get_addresses(self):
         data, source = await self.call("get_addresses", {})
         return mapping.addresses(data), source
+
+    def _sim(self) -> FixtureBackend:
+        if self.sim is None:
+            self.sim = FixtureBackend()
+            self.sim.data = {"get_restaurant_menu": {}, "search_menu": {}, "get_payment_options": {"allMethods": []}}
+        return self.sim
+
+    def _remember(self, tool: str, args: dict, data: dict):
+        """Keep the live menus this visitor has seen, so the simulated cart can price their items."""
+        if tool == "get_restaurant_menu" and data.get("restaurant"):
+            sim, rid = self._sim(), str(args["restaurantId"])
+            have = sim.data["get_restaurant_menu"].setdefault(rid, {"restaurant": data["restaurant"], "categories": []})
+            have["categories"] += data.get("categories", [])
+        elif tool == "search_menu":
+            sim = self._sim()
+            for item in data.get("items", []):
+                rid = str(item.get("restaurant_id") or args.get("restaurantIdOfAddedItem"))
+                if item.get("menu_item_id") and rid in sim.data["get_restaurant_menu"]:
+                    sim.data["search_menu"].setdefault(rid, []).append(item)
 
     async def search_restaurants(self, address_id: str, query: str):
         data, source = await self.call("search_restaurants", {"addressId": address_id, "query": query})
@@ -99,9 +135,14 @@ class SwiggyFood:
         data, source = await self.call("get_payment_options", {"addressId": address_id})
         return mapping.payment_options(data), source
 
+    def sign_out(self):
+        oauth.sign_out(getattr(self.live, "store", oauth.DEFAULT))
+        if config.HOSTED:
+            self.sim = None
+
     async def flush_cart(self, confirmed: bool):
         await self.call("flush_food_cart", {}, confirmed=confirmed)
 
     def status(self):
-        return {"mode": self.mode, "signed_in": False if config.HOSTED else oauth.signed_in(),
-                "recorded": self.fixture.is_recorded, "hosted": config.HOSTED}
+        return {"mode": self.mode, "signed_in": self.live.signed_in(),
+                "recorded": self.fixture.is_recorded, "hosted": config.HOSTED, "signin": config.HOSTED_SIGNIN or not config.HOSTED}
