@@ -99,7 +99,7 @@ class LiveBackend:
             raise
         except BaseException as exc:
             self._failures += 1
-            self._retry_at = time.monotonic() + min(2 ** self._failures, 30)
+            self._retry_at = time.monotonic() + min(15 * 2 ** (self._failures - 1), 300)  # a throttled gateway needs quiet, not retries
             failure = SwiggyError(describe(exc))
             while not queue.empty():  # anyone still waiting gets the same answer
                 _, future = queue.get_nowait()

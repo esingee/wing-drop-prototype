@@ -81,3 +81,29 @@ def test_failed_connection_backs_off_instead_of_hammering(monkeypatch):
         return str(err.value)
 
     assert "cooling down" in asyncio.run(run())
+
+
+def test_cart_reads_are_shared_between_screens(monkeypatch):
+    from app.swiggy.adapter import SwiggyFood
+    from app.swiggy.base import CallLog
+    calls = []
+
+    class Live:
+        connects = 0
+
+        def signed_in(self):
+            return True
+
+        async def call(self, tool, args):
+            calls.append(tool)
+            return {"data": {"items": [], "pricing": {}}}
+
+    food = SwiggyFood(CallLog(), mode="live", live=Live())
+
+    async def run():
+        await food.get_cart("a"), await food.get_cart("a")
+        await food.flush_cart(confirmed=True)
+        await food.get_cart("a")
+
+    asyncio.run(run())
+    assert calls == ["get_food_cart", "flush_food_cart", "get_food_cart"]

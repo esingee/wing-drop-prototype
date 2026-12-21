@@ -38,6 +38,7 @@ class SwiggyFood:
             live = (LiveBackend(oauth.MemoryStore()) if config.HOSTED_SIGNIN else _NoLive()) if config.HOSTED else LiveBackend()
         self.live = live
         self.fixture = fixture or FixtureBackend()
+        self._cart_seen = None
         self.sim = None  # hosted: cart built from the live menus this visitor has seen
         self.last_source = mode
 
@@ -128,6 +129,7 @@ class SwiggyFood:
         return self.mode == "live" and not config.HOSTED
 
     async def update_cart(self, restaurant_id: str, items: list[CartLine], address_id: str, restaurant_name: str | None = None):
+        self._cart_seen = None
         if self.real_cart:
             # Swiggy takes the whole intended cart. A quantity of 0 is answered with a 500, so removed items are left out.
             items = [i for i in items if i.quantity > 0]
@@ -135,9 +137,16 @@ class SwiggyFood:
             "restaurantId": restaurant_id, "restaurantName": restaurant_name, "addressId": address_id,
             "cartItems": [mapping.cart_line_args(i) for i in items]})
 
+    CART_TTL_S = 3  # several screens ask for the cart at once; Swiggy's gateway caps calls per user
+
     async def get_cart(self, address_id: str):
+        hit = self._cart_seen
+        if self.real_cart and hit and hit[0] == address_id and time.monotonic() - hit[1] < self.CART_TTL_S:
+            return hit[2], hit[3]
         data, source = await self.call("get_food_cart", {"addressId": address_id})
-        return mapping.cart(data), source
+        cart = mapping.cart(data)
+        self._cart_seen = (address_id, time.monotonic(), cart, source) if self.real_cart and source == "live" else None
+        return cart, source
 
     async def get_payment_options(self, address_id: str):
         data, source = await self.call("get_payment_options", {"addressId": address_id})
@@ -149,6 +158,7 @@ class SwiggyFood:
             self.sim = None
 
     async def flush_cart(self, confirmed: bool):
+        self._cart_seen = None
         await self.call("flush_food_cart", {}, confirmed=confirmed)
 
     def status(self):
