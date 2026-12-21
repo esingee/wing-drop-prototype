@@ -14,3 +14,4 @@ e2e.db
 
 # real Swiggy restaurant data from the recorder: keep private unless you decide otherwise
 backend/fixtures/recorded.json
+demo-video/
