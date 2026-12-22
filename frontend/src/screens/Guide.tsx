@@ -19,6 +19,11 @@ export function Guide() {
         <Link className="btn-ghost block text-center" to="/ops">Open ops view</Link>
       </div>
 
+      <p className="card border-l-4 border-brand text-sm font-bold">
+        Start here: open the <Link className="text-brand underline" to="/demo">demo panel</Link> and simulate a drop
+        (press <span className="whitespace-nowrap">Jump to 10:28 pm Thu</span>) before you check the student app.
+      </p>
+
       <Section title="What this is">
         <p><b>Wing Drop</b> is a prototype of a Swiggy feature for hostels. At the hours when a hostel usually orders late-night food,
           Swiggy opens a short <b>drop</b>. Everyone who orders in that window is delivered together to the hostel entrance by one rider,
